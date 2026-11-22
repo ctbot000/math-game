@@ -1,0 +1,129 @@
+/* 겹쳐진 사각형 — css/style.css 위에 얹는다 */
+
+.guide-ex { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; word-break: keep-all; }
+.guide ul + .guide-ex { margin-top: 12px; }
+
+/* ---------- 문제 ---------- */
+
+/* 학습지 문장 */
+.story {
+  margin: 2px 0 4px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.story .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.hint-text {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: keep-all;
+}
+
+/* ---------- 그림 ---------- */
+
+:root {
+  --ov-S: #3f7d62;
+  --ov-H: #a8782a;
+  --ov-T: #5d5f9e;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --ov-S: #86bfa2;
+    --ov-H: #ddb057;
+    --ov-T: #a4a6d8;
+  }
+}
+
+.figure-box { margin: 12px 0 4px; display: flex; justify-content: center; }
+/* 그림은 viewBox 크기 그대로(1:1), 좁은 화면에서만 줄인다 */
+.figure { display: block; max-width: 100%; height: auto; overflow: visible; }
+.figure .shape { fill: none; stroke: var(--text); stroke-width: 1.7; stroke-linejoin: miter; }
+.figure .ov { stroke: none; }
+.figure .ov-S { fill: var(--ov-S); }
+.figure .ov-H { fill: var(--ov-H); }
+.figure .ov-T { fill: var(--ov-T); }
+.figure .mark { fill: var(--text); font-size: 18px; text-anchor: middle; }
+
+.figure .arc { fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.figure .leader { stroke-width: 1.2; }
+.figure .given { stroke: var(--muted); }
+.figure .asked { stroke: var(--accent); stroke-width: 2.2; }
+.figure .shown { stroke: var(--good); stroke-width: 2.2; }
+.figure .find { stroke: var(--good); }
+
+.figure .lab { font-size: 16px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; stroke: none; }
+.figure .lab-bg { stroke: none; }
+.figure .lab-bg.given { fill: transparent; }
+.figure .lab.given { fill: var(--text); }
+/* 색 배지 위 글자는 바탕색으로: 밝은 테마는 흰 글자, 어두운 테마는 밝은 배지에 어두운 글자 */
+.figure .lab-bg.asked { fill: var(--accent); }
+.figure .lab.asked { fill: var(--surface); font-weight: 800; }
+.figure .lab-bg.shown { fill: var(--good); }
+.figure .lab.shown { fill: var(--surface); font-weight: 800; }
+.figure .lab-bg.find { fill: var(--surface); }
+.figure .lab.find { fill: var(--good); }
+
+/* ---------- 답 ---------- */
+
+.field-head .label { font-size: 13px; font-weight: 600; word-break: keep-all; }
+
+.eq-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.eq-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.eq-line.is-note { font-size: 14px; font-weight: 600; color: var(--muted); }
+.note-text { text-align: center; word-break: keep-all; overflow-wrap: break-word; }
+.eq-text { white-space: pre-wrap; text-align: center; }
+.eq-part { display: inline-block; white-space: nowrap; }
+
+.field .eq-line input {
+  width: 3.6em;
+  padding: 8px 4px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.field .eq-line input.is-good { border-color: var(--good); background: var(--good-soft); }
+.field .eq-line input.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+
+.in-box { display: inline-flex; align-items: center; gap: 4px; }
+.in-box .u { font-size: 16px; font-weight: 600; }
+
+/* ---------- 풀이 ---------- */
+
+.answer-line { line-height: 1.8; font-variant-numeric: tabular-nums; word-break: keep-all; }
+
+@media (max-width: 420px) {
+  .story { font-size: 15.5px; }
+  .eq-line { font-size: 16px; }
+  .field .eq-line input { width: 3.4em; font-size: 17px; }
+}
+
+.foot { word-break: keep-all; }
+@media (hover: none) and (pointer: coarse) {
+  .foot { display: none; }
+}

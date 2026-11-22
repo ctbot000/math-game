@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="겹쳐진 사각형 — 직사각형 ㉮와 정사각형 ㉯가 겹쳐 있을 때 둘레와 겹쳐진 부분으로 ㉯의 한 변, ㉮의 세로, ㉮의 둘레 구하기.">
+<title>겹쳐진 사각형</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='6' width='17' height='13' fill='none' stroke='%232dd4bf' stroke-width='2.6'/><rect x='12' y='13' width='16' height='16' fill='none' stroke='%238b5cf6' stroke-width='2.6'/><rect x='12' y='13' width='8' height='6' fill='%232dd4bf'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/overlap.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-overlap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="12.5" height="9.5" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="9.5" y="9.5" width="11" height="11" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="9.5" y="9.5" width="5.5" height="4.5" fill="#fff" fill-opacity=".7"/></svg></span>
+      <div>
+        <h1>겹쳐진 사각형</h1>
+        <p>초등 3학년 · 직사각형 ㉮와 정사각형 ㉯가 겹쳐 있을 때 둘레로 변의 길이 구하기</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">㉯의 한 변 — ㉮의 둘레가 26 cm, 가로가 8 cm일 때 정사각형 ㉯의 한 변은?</p>
+    <ul>
+      <li>둘레는 <b>가로 + 세로 + 가로 + 세로</b>예요. <code>8 + □ + 8 + □ = 26</code>이니 <code>□ + □ = 10</code>, <code>□ = 5</code> → ㉮의 세로 5 cm</li>
+      <li>㉮의 세로는 ㉯ 밖의 3 cm와 <b>겹쳐진 부분의 세로</b>로 나뉘어요. <code>5 − 3 = 2</code></li>
+      <li>㉯의 한 변은 겹쳐진 부분의 세로와 4 cm. <code>2 + 4 = 6 cm</code></li>
+    </ul>
+    <p class="guide-ex">㉮의 세로 — ㉮의 둘레가 28 cm, ㉯의 둘레가 16 cm일 때 ㉮의 세로는?</p>
+    <ul>
+      <li>정사각형은 네 변이 같아요. <code>4 + 4 + 4 + 4 = 16</code> → ㉯의 한 변 4 cm</li>
+      <li>㉯가 ㉮ 밖으로 1 cm 나왔으니 겹쳐진 부분의 가로 <code>4 − 1 = 3</code>, ㉮의 가로 <code>6 + 3 = 9</code></li>
+      <li><code>9 + □ + 9 + □ = 28</code> → <code>□ + □ = 10</code> → <code>□ = 5 cm</code></li>
+    </ul>
+    <p class="guide-ex">삼각형 — 겹친 삼각형의 세 변의 합이 12 cm, ㉮의 가로는 세로의 2배일 때 ㉮의 둘레는?</p>
+    <ul>
+      <li>그림의 두 변을 빼면 나머지 한 변. <code>12 − 4 − 5 = 3</code></li>
+      <li>나머지 한 변과 ㉮ 밖의 3 cm가 이어져 ㉯의 한 변: <code>3 + 3 = 6</code> — ㉮의 세로와 같아요.</li>
+      <li>가로는 세로의 2배 <code>6 + 6 = 12</code>, 둘레 <code>6 + 12 + 6 + 12 = 36 cm</code></li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="figure-box" id="figure"></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">빈칸에 숫자만 (cm 빼고)</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/overlap.js"></script>
+<script src="js/overlap-game.js"></script>
+</body>
+</html>
