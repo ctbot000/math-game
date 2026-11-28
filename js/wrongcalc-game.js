@@ -310,7 +310,10 @@
           // 「 = 」 마디마다 끊기지 않는 덩어리로
           var text = span('eq-text', '', row);
           t.split(' = ').forEach(function (part, i, parts) {
-            if (!part) return;
+            if (!part) {
+              if (i < parts.length - 1) { span('eq-part', '=', text); text.appendChild(document.createTextNode(' ')); }
+              return;
+            }
             span('eq-part', part + (i < parts.length - 1 ? ' =' : ''), text);
             if (i < parts.length - 1) text.appendChild(document.createTextNode(' '));
           });
