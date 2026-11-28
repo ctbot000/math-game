@@ -47,6 +47,8 @@
 <script src="js/bundle.test.js"></script>
 <script src="js/overlap.js"></script>
 <script src="js/overlap.test.js"></script>
+<script src="js/stairs.js"></script>
+<script src="js/stairs.test.js"></script>
 <script>
   var suites = [
     { name: 'korean-number.js', results: window.KOREAN_NUMBER_TEST_RESULTS || [] },
@@ -61,7 +63,8 @@
     { name: 'riddle.js', results: window.RIDDLE_TEST_RESULTS || [] },
     { name: 'wrongcalc.js', results: window.WRONGCALC_TEST_RESULTS || [] },
     { name: 'bundle.js', results: window.BUNDLE_TEST_RESULTS || [] },
-    { name: 'overlap.js', results: window.OVERLAP_TEST_RESULTS || [] }
+    { name: 'overlap.js', results: window.OVERLAP_TEST_RESULTS || [] },
+    { name: 'stairs.js', results: window.STAIRS_TEST_RESULTS || [] }
   ];
   var all = [].concat.apply([], suites.map(function (s) { return s.results; }));
   var failedCount = all.filter(function (r) { return !r.pass; }).length;
