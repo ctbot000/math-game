@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="몫이 같은 나눗셈 — 10 ÷ □ = 8 ÷ 4처럼 양쪽 몫이 같은 식에서 □, ㉠, ㉡ 구하기. 나누어지는 수는 나누는 수의 곱.">
+<title>몫이 같은 나눗셈</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='7' r='3.2' fill='%23f97316'/><rect x='4' y='14' width='24' height='4' rx='2' fill='%23f97316'/><circle cx='16' cy='25' r='3.2' fill='%23f97316'/></svg>"><path d='M3 29V5h8v8h8v8h8v8z' fill='%239b8ec4' stroke='%233b2f63' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/quotient.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-quotient" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.4" fill="#fff"/><rect x="3" y="10.5" width="18" height="3" rx="1.5" fill="#fff"/><circle cx="12" cy="18.5" r="2.4" fill="#fff"/></svg></span>
+      <div>
+        <h1>몫이 같은 나눗셈</h1>
+        <p>초등 3학년 · 나눗셈 — 10 ÷ □ = 8 ÷ 4처럼 양쪽 몫이 같을 때 □, ㉠, ㉡ 구하기</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">나누어지는 수는 나누는 수의 곱이에요. <code>8 ÷ ㉠</code>이 나누어떨어지려면 ㉠은 곱해서 8이 되는 수(1, 2, 4, 8)예요.</p>
+    <ul>
+      <li><b>□ 구하기</b> — 오른쪽 몫부터: <code>8 ÷ 4 = 2</code> → <code>10 ÷ □ = 2</code> → <code>□ × 2 = 10</code>, □ = 5</li>
+      <li><b>차례로</b> — ㉠ 후보마다 몫과 ㉡: ㉠ = 4이면 <code>8 ÷ 4 = 2</code>, ㉡ = <code>2 × 3 = 6</code>. 합이 10인 것은 ㉠ = 4, ㉡ = 6</li>
+      <li><b>모든 경우</b> — <code>9 ÷ ㉠ = ㉡ ÷ 2</code>: ㉠ = 1, 3, 9 → (1, 18), (3, 6), (9, 2). 몫이 두 자리 수면 빼요</li>
+      <li><b>차가 정해진 수</b> — <code>10 ÷ ㉠ = ㉡ ÷ 3</code>: (1, 30), (2, 15), (5, 6), (10, 3) 중 ㉡이 1 큰 것은 ㉠ = 5, ㉡ = 6</li>
+      <li><b>한 자리 수</b> — <code>12 ÷ ㉠ = ㉡ ÷ 3</code>: 둘 다 한 자리이고 서로 다르며 ㉠ &lt; ㉡인 것은 ㉠ = 4, ㉡ = 9 ((6, 6)은 같은 수)</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">빈칸에 숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+      <div class="strip" id="strip" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/quotient.js"></script>
+<script src="js/quotient-game.js"></script>
+</body>
+</html>
