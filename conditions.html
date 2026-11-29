@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="조건에 맞는 수 — 몇과 몇으로 모두 나누어지고, 범위 안이며, 십의 자리·일의 자리 조건을 만족하는 두 자리 수 찾기.">
+<title>조건에 맞는 수</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 9l3 3 6-6M5 19l3 3 6-6' fill='none' stroke='%2310b981' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/><path d='M18 9h10M18 19h10' stroke='%2310b981' stroke-width='3' stroke-linecap='round'/></svg>"><circle cx='16' cy='7' r='3.2' fill='%23f97316'/><rect x='4' y='14' width='24' height='4' rx='2' fill='%23f97316'/><circle cx='16' cy='25' r='3.2' fill='%23f97316'/></svg>"><path d='M3 29V5h8v8h8v8h8v8z' fill='%239b8ec4' stroke='%233b2f63' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/conditions.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-conditions" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l2.5 2.5L10 5M3 15l2.5 2.5L10 13" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 7h8M13 15h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <div>
+        <h1>조건에 맞는 수</h1>
+        <p>초등 3학년 · 나눗셈 — 몇과 몇으로 모두 나누어지고, 범위 안이며, 자리 수 조건에 맞는 두 자리 수</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">가장 큰 나누는 수의 단에서 범위 안의 두 자리 수를 늘어놓고, 조건을 하나씩 맞춰 지워 나가요.</p>
+    <ul>
+      <li><b>두 수로</b> — 4와 7로 모두, 60보다 작음: 7단 <code>14, 21, 28, 35, 42, 49, 56</code> 중 4로도 → <code>28, 56</code>. 십의 자리 수가 1 작은 수는 <code>56</code></li>
+      <li><b>차례로</b> — 앞의 두 조건에 맞는 수를 모두 빈칸에 쓴 다음, 셋째 조건으로 하나를 골라요</li>
+      <li><b>세 수로</b> — 3, 6, 9로 모두, 55보다 작음: 9단 <code>18, 27, 36, 45, 54</code> 중 6으로도 → <code>18, 36, 54</code>. 십의 자리 수 × 2 = 일의 자리 수인 것은 <code>36</code></li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">빈칸에 숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+      <div class="strip" id="strip" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/conditions.js"></script>
+<script src="js/conditions-game.js"></script>
+</body>
+</html>
