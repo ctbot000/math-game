@@ -11,11 +11,12 @@
     { id: 'two', label: '두 수로', hint: '4와 7로 모두 나누어지고, 60보다 작고, 십의 자리 수가 일의 자리 수보다 1 작은 수' },
     { id: 'list', label: '차례로', hint: '앞의 두 조건에 맞는 수를 모두 쓴 다음, 셋째 조건으로 하나 고르기' },
     { id: 'three', label: '세 수로', hint: '3, 6, 9로 모두 나누어지고, 55보다 작고, 십의 자리 수를 2배 하면 일의 자리 수' },
+    { id: 'sub', label: '자리 수 빼기', hint: 'MATH MASTER 4 — 3, 4, 6으로 모두 나누어지고, 60보다 작고, 일의 자리 수 − 십의 자리 수 = 4' },
     { id: 'mix', label: '혼합', hint: '모든 문제 무작위 — 실전 연습' }
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { two: 14, list: 18, three: 20 };
+  var POINTS = { two: 14, list: 18, three: 20, sub: 20 };
 
   var state = {
     mode: 'practice',

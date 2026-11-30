@@ -13,11 +13,12 @@
     { id: 'pairs', label: '모든 경우', hint: '9 ÷ ㉠ = ㉡ ÷ 2 — 몫이 한 자리 수인 (㉠, ㉡)을 모두' },
     { id: 'diff', label: '차가 정해진 수', hint: '10 ÷ ㉠ = ㉡ ÷ 3, ㉡이 ㉠보다 1 큼' },
     { id: 'digit', label: '한 자리 수', hint: '12 ÷ ㉠ = ㉡ ÷ 3, 서로 다른 한 자리 수, ㉠ < ㉡' },
+    { id: 'place', label: '한 자리·두 자리', hint: 'MATH MASTER 5 — 6 ÷ ㉠ = ㉡ ÷ 5, ㉠ 한 자리, ㉡ 두 자리, 합 13' },
     { id: 'mix', label: '혼합', hint: '모든 문제 무작위 — 실전 연습' }
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { box: 12, sum: 18, pairs: 24, diff: 20, digit: 22 };
+  var POINTS = { box: 12, sum: 18, pairs: 24, diff: 20, digit: 22, place: 20 };
 
   var state = {
     mode: 'practice',
@@ -194,9 +195,11 @@
       case 'onlyDiff':
         return { head: '차는 ' + ijiman(q.d) + ' 나눗셈 식이 맞지 않아요. ㉠ 후보마다 ㉡을 먼저 구해요.', body: body };
       case 'otherPair':
-        return { head: '식은 맞지만 ' + S.josa(q.kind === 'sum' ? '합이 ' + q.S : '㉡ − ㉠이 ' + q.d, '이가') + ' 아니에요.', body: body };
+        return { head: '식은 맞지만 ' + S.josa(q.kind !== 'diff' ? '합이 ' + q.S : '㉡ − ㉠이 ' + q.d, '이가') + ' 아니에요.', body: body };
       case 'order':
         return { head: '㉠ < ㉡이어야 해요.', body: body };
+      case 'place':
+        return { head: '㉠은 한 자리 수, ㉡은 두 자리 수여야 해요.', body: body };
       case 'bigQuot':
         return { head: '몫이 두 자리 수인 경우는 빼야 해요.', body: body };
       case 'same':

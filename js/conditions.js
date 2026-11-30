@@ -8,6 +8,8 @@
  *        (사진 속 아이는 28, 56을 먼저 쓰고 56을 골랐다 — 앞의 두 조건만 맞는 28 은 오답 진단 candidate)
  *   5-4  • 3, 6, 9로 모두 나누어집니다. • 55보다 작습니다. • 십의 자리 수를 2배 하면 일의 자리 수가 됩니다. → 36
  *        (아이는 3·6·9단을 줄줄이 써서 18, 36, 54를 찾았다)
+ *   MATH MASTER 4  • 3, 4, 6으로 모두 나누어집니다. • 60보다 작습니다.
+ *        • 일의 자리 수에서 십의 자리 수를 빼면 4가 됩니다. → 48
  *
  * 풀이의 줄기: 가장 큰 나누는 수의 단에서 범위 안의 두 자리 수를 늘어놓고, 나머지 수로도 나누어지는 것만 남긴 뒤
  *   자리 수 조건으로 하나를 고른다.
@@ -24,8 +26,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // list: 앞의 두 조건에 맞는 수를 모두 쓰고 답 (차례로), two: 두 수로 (5-3), three: 세 수로 (5-4)
-  var KINDS = ['list', 'two', 'three'];
+  // list: 앞의 두 조건에 맞는 수를 모두 쓰고 답 (차례로), two: 두 수로 (5-3), three: 세 수로 (5-4),
+  // sub: 세 수로, 자리 수를 빼서 (MATH MASTER 4)
+  var KINDS = ['list', 'two', 'three', 'sub'];
 
   var SETS = {
     two: [[4, 7], [3, 5], [4, 5], [3, 7], [2, 9], [4, 6], [6, 9], [6, 8], [3, 8], [2, 7], [5, 6], [4, 9], [2, 5], [3, 4]],
@@ -60,6 +63,9 @@
   /** 4와, 7과 */
   function wa(n) { return n + ('013678'.indexOf(last(n)) >= 0 ? '과' : '와'); }
 
+  /** 4가, 3이 */
+  function ga(n) { return n + ('013678'.indexOf(last(n)) >= 0 ? '이' : '가'); }
+
   /** 9로, 6으로, 7로 (ㄹ 받침은 로) */
   function ro(n) { return n + ('036'.indexOf(last(n)) >= 0 ? '으로' : '로'); }
 
@@ -78,6 +84,8 @@
       case 'less': return o - t === q.k;
       case 'more': return t - o === q.k;
       case 'times': return t * q.k === o;
+      case 'minus': return o - t === q.k;
+      case 'tminus': return t - o === q.k;
       default: return t + o === q.k;
     }
   }
@@ -112,14 +120,17 @@
   function generate(kind, rng) {
     rng = rng || Math.random;
     for (var tries = 0; tries < 5000; tries++) {
-      var size = kind === 'three' ? 'three' : kind === 'two' ? 'two' : rng() < 0.5 ? 'two' : 'three';
+      var size = kind === 'three' || kind === 'sub' ? 'three' : kind === 'two' ? 'two' : rng() < 0.5 ? 'two' : 'three';
       var divs = pick(rng, SETS[size]);
       var cmp = rng() < 0.7 ? 'lt' : 'gt';
       var N = randInt(rng, 2, 9) * 10 + (rng() < 0.5 ? 0 : 5);
       var base = make(kind, divs, cmp, N, 'sum', 0);
       if (base.cands.length < 2 || base.cands.length > 5) continue;
       var ans = pick(rng, base.cands);
-      var opts = relsFor(ans);
+      var opts = kind === 'sub'
+        ? (ones(ans) > tens(ans) ? [['minus', ones(ans) - tens(ans)]] : tens(ans) > ones(ans) ? [['tminus', tens(ans) - ones(ans)]] : [])
+        : relsFor(ans);
+      if (!opts.length) continue;
       var r = pick(rng, opts);
       var q = make(kind, divs, cmp, N, r[0], r[1]);
       if (q.sols.length === 1) return q;
@@ -130,7 +141,8 @@
   var SHEETS = {
     two: function () { return make('two', [4, 7], 'lt', 60, 'less', 1); },
     three: function () { return make('three', [3, 6, 9], 'lt', 55, 'times', 2); },
-    list: function () { return make('list', [3, 6, 9], 'lt', 55, 'times', 2); }
+    list: function () { return make('list', [3, 6, 9], 'lt', 55, 'times', 2); },
+    sub: function () { return make('sub', [3, 4, 6], 'lt', 60, 'minus', 4); }
   };
 
   function worksheet(kind) { return SHEETS[kind](); }
@@ -147,6 +159,8 @@
       case 'less': return '십의 자리 수가 일의 자리 수보다 ' + q.k + '만큼 더 작습니다.';
       case 'more': return '십의 자리 수가 일의 자리 수보다 ' + q.k + '만큼 더 큽니다.';
       case 'times': return '십의 자리 수를 ' + q.k + '배 하면 일의 자리 수가 됩니다.';
+      case 'minus': return '일의 자리 수에서 십의 자리 수를 빼면 ' + ga(q.k) + ' 됩니다.';
+      case 'tminus': return '십의 자리 수에서 일의 자리 수를 빼면 ' + ga(q.k) + ' 됩니다.';
       default: return '십의 자리 수와 일의 자리 수의 합은 ' + q.k + '입니다.';
     }
   }
@@ -157,6 +171,8 @@
       case 'less': return '십의 자리 수가 일의 자리 수보다 ' + q.k + '만큼 더 작은 수';
       case 'more': return '십의 자리 수가 일의 자리 수보다 ' + q.k + '만큼 더 큰 수';
       case 'times': return '십의 자리 수를 ' + q.k + '배 하면 일의 자리 수가 되는 수';
+      case 'minus': return '일의 자리 수에서 십의 자리 수를 빼면 ' + ga(q.k) + ' 되는 수';
+      case 'tminus': return '십의 자리 수에서 일의 자리 수를 빼면 ' + ga(q.k) + ' 되는 수';
       default: return '십의 자리 수와 일의 자리 수의 합이 ' + q.k + '인 수';
     }
   }

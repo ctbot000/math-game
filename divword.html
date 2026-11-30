@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="나눗셈 문장제 — 색 테이프 나누기, 상자 수, 수 카드로 몫이 가장 작은 식, 잘못 계산한 식, 연속하는 세 수, 접은 테이프, 모자란 연필.">
+<title>나눗셈 문장제</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='5' width='26' height='22' rx='4' fill='%236366f1'/><circle cx='16' cy='10.5' r='2.2' fill='%23fff'/><rect x='8' y='14.8' width='16' height='2.6' rx='1.3' fill='%23fff'/><circle cx='16' cy='21.6' r='2.2' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/divword.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-divword" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5h16v11H9l-4 4v-4H4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="7.6" r="1.3" fill="#fff"/><rect x="8" y="9.4" width="8" height="1.6" rx=".8" fill="#fff"/><circle cx="12" cy="12.8" r="1.3" fill="#fff"/></svg></span>
+      <div>
+        <h1>나눗셈 문장제</h1>
+        <p>초등 3학년 · 나눗셈 MATH MASTER — 색 테이프, 수 카드, 잘못 계산한 식, 접은 테이프, 모자란 연필</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">문장을 차례로 식으로 바꿔요. 나눗셈은 곱셈구구로 확인해요.</p>
+    <ul>
+      <li><b>색 테이프</b> — <code>12 ÷ 3 = 4</code> m, 반으로 나누면 <code>4 ÷ 2 = 2</code> m, 한 도막을 쓰면 남은 것은 <code>2</code> m</li>
+      <li><b>상자 수</b> — 만두 <code>10 × 5 = 50</code>, 1개 먹고 <code>49</code>, 7개씩 <code>49 ÷ 7 = 7</code>개</li>
+      <li><b>수 카드</b> — 몫이 작으려면 나누어지는 수는 작게, 나누는 수는 크게: <code>24 ÷ 8 = 3</code></li>
+      <li><b>잘못 계산한 식</b> — 거꾸로: <code>(어떤 수) ÷ 6 = 2 + 4 = 6</code> → 어떤 수 36 → <code>36 ÷ 4 − 6 = 3</code></li>
+      <li><b>연속하는 세 수</b> — 합 ÷ 3은 가운데 수: 8이면 7, 8, 9 → 가장 작은 수 <code>7</code></li>
+      <li><b>더 많이 갖기</b> — 27개: 민호·선아 9개씩이면 연우도 9개(더 많지 않음) → 8개씩, 연우 <code>11</code>개</li>
+      <li><b>접은 테이프</b> — 접힌 ㉠은 세 겹이라 길이가 ㉠의 2배만큼 줄어요: <code>(71 − 57) ÷ 2 = 7</code> cm</li>
+      <li><b>모자란 연필</b> — 6자루씩에서 8자루씩이면 한 명에 2자루 더, 모자란 16자루 → <code>16 ÷ 2 = 8</code>명</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/divword.js"></script>
+<script src="js/divword-game.js"></script>
+</body>
+</html>

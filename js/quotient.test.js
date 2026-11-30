@@ -71,6 +71,15 @@
     mistake(digit, { g: 6, n: 6 }), mistake(digit, { g: 3, n: 12 }), mistake(digit, { g: 9, n: 4 }), mistake(digit, { g: 4, n: 3 })
   ].join(), 'same,twoDigit,swap,noTimes', '4-4 실수: 같은 수, 두 자리, 자리 바꿈, ㉡ = 몫');
 
+  var place = S.worksheet('place');
+  eq(S.equation(place) + ' → ' + S.answerText(place), '6 ÷ ㉠ = ㉡ ÷ 5 → ㉠ = 3, ㉡ = 10', 'MATH MASTER 5 답');
+  eq(S.solutionLines(place).slice(1).join(' | '),
+    '㉠ = 1 → 6 ÷ 1 = 6 → ㉡ = 6 × 5 = 30 | ㉠ = 2 → 6 ÷ 2 = 3 → ㉡ = 3 × 5 = 15 | ㉠ = 3 → 6 ÷ 3 = 2 → ㉡ = 2 × 5 = 10 | ㉠ = 6 → 6 ÷ 6 = 1 → ㉡ = 1 × 5 = 5 | ㉠ 한 자리, ㉡ 두 자리, ㉠ + ㉡ = 13인 경우: ㉠ = 3, ㉡ = 10',
+    'MATH MASTER 5 풀이');
+  eq([
+    mistake(place, { g: 10, n: 3 }), mistake(place, { g: 3, n: 2 }), mistake(place, { g: 6, n: 5 }), mistake(place, { g: 2, n: 15 }), mistake(place, { g: 4, n: 9 })
+  ].join(), 'swap,noTimes,place,otherPair,onlySum', 'MATH MASTER 5 실수: 자리 바꿈, ㉡ = 몫, ㉡이 한 자리, 합이 다름, 합만');
+
   eq(S.divisors(12).join() + ' / ' + [10, 9, 12, 8].map(function (n) { return S.josa(n, '을를'); }).join(), '1,2,3,4,6,12 / 10을,9를,12를,8을', '나눌 수 있는 수, 조사');
 
   // ---- 무작위 문제 -------------------------------------------------------

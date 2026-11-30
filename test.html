@@ -55,6 +55,12 @@
 <script src="js/quotient.test.js"></script>
 <script src="js/conditions.js"></script>
 <script src="js/conditions.test.js"></script>
+<script src="js/spacing.js"></script>
+<script src="js/spacing.test.js"></script>
+<script src="js/cut.js"></script>
+<script src="js/cut.test.js"></script>
+<script src="js/divword.js"></script>
+<script src="js/divword.test.js"></script>
 <script>
   var suites = [
     { name: 'korean-number.js', results: window.KOREAN_NUMBER_TEST_RESULTS || [] },
@@ -73,7 +79,10 @@
     { name: 'stairs.js', results: window.STAIRS_TEST_RESULTS || [] },
     { name: 'perimeter.js', results: window.PERIMETER_TEST_RESULTS || [] },
     { name: 'quotient.js', results: window.QUOTIENT_TEST_RESULTS || [] },
-    { name: 'conditions.js', results: window.CONDITIONS_TEST_RESULTS || [] }
+    { name: 'conditions.js', results: window.CONDITIONS_TEST_RESULTS || [] },
+    { name: 'spacing.js', results: window.SPACING_TEST_RESULTS || [] },
+    { name: 'cut.js', results: window.CUT_TEST_RESULTS || [] },
+    { name: 'divword.js', results: window.DIVWORD_TEST_RESULTS || [] }
   ];
   var all = [].concat.apply([], suites.map(function (s) { return s.results; }));
   var failedCount = all.filter(function (r) { return !r.pass; }).length;

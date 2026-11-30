@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="자른 도형으로 변의 길이 — 직사각형 종이를 정사각형이나 작은 직사각형으로 잘랐을 때 개수로 처음 직사각형의 세로와 둘레 구하기.">
+<title>자른 도형으로 변의 길이</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='8' width='26' height='16' rx='1.5' fill='%23fb923c'/><path d='M11.7 8v16M20.3 8v16M3 16h26' stroke='%237c2d12' stroke-width='1.4' stroke-dasharray='2.5 2'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/cut.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-cut" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="1.2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.8 6v12M15.2 6v12M2.5 12h19" stroke="#fff" stroke-width="1.4" stroke-dasharray="2 1.6"/></svg></span>
+      <div>
+        <h1>자른 도형으로 변의 길이</h1>
+        <p>초등 3학년 · 나눗셈 — 자른 정사각형의 수로 처음 직사각형의 세로와 둘레 구하기</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">아는 변에 정사각형이 몇 개 들어가는지 나누어 구하고, 전체 개수를 그 수로 나누면 다른 변의 개수가 나와요.</p>
+    <ul>
+      <li><b>차례로</b> — 가로 15 cm, 한 변 3 cm, 10개: 가로 <code>15 ÷ 3 = 5</code>개 → 세로 <code>10 ÷ 5 = 2</code>개 → 세로 <code>3 × 2 = 6</code> cm → 둘레 <code>15 + 6 + 15 + 6 = 42</code> cm</li>
+      <li><b>세로 구하기</b> — 가로 18 cm, 한 변 2 cm, 9개: 가로 9개 → 세로 1개 → <code>2</code> cm</li>
+      <li><b>둘레 구하기</b> — 세로 24 cm, 한 변 6 cm, 20개: 세로 4개 → 가로 5개 → 가로 30 cm → 둘레 <code>108</code> cm</li>
+      <li><b>남는 부분</b> — 가로 25 cm에서 1 cm가 남음: <code>24 ÷ 4 = 6</code>개, 세로 3개 → 세로 12 cm. 둘레는 자르기 전 종이라 <code>(25 + 12) × 2 = 74</code> cm</li>
+      <li><b>작은 직사각형</b> — 세로 28 cm가 4줄 → 작은 세로 7 cm, 작은 둘레 24 cm → 가로 + 세로 12 → 작은 가로 5 cm → 처음 가로 <code>5 × 7 = 35</code> cm, 둘레 <code>126</code> cm</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/cut.js"></script>
+<script src="js/cut-game.js"></script>
+</body>
+</html>

@@ -44,6 +44,11 @@
     '5-4 풀이, 답 36');
   eq([18, 24, 63].map(function (v) { return mistake(w4, { ans: v }); }).join(), 'candidate,missedDiv,swap', '5-4 실수: 18, 3·6으로만(24), 63');
 
+  var mm = S.worksheet('sub');
+  eq(S.conditions(mm).join(' / '), '3, 4, 6으로 모두 나누어집니다. / 60보다 작습니다. / 일의 자리 수에서 십의 자리 수를 빼면 4가 됩니다.', 'MATH MASTER 4 조건');
+  eq(S.solutionLines(mm).slice(-2).join(' | '), '3으로도 나누어지는 수: 12, 24, 36, 48 | 그중 일의 자리 수에서 십의 자리 수를 빼면 4가 되는 수: 48', 'MATH MASTER 4 풀이, 답 48');
+  eq([36, 84, 30].map(function (v) { return mistake(mm, { ans: v }); }).join(), 'candidate,swap,missedDiv', 'MATH MASTER 4 실수: 36(차 3), 자리 바꿈, 6으로만');
+
   var lst = S.worksheet('list');
   eq(S.inputKeys(lst).join(), 'c0,c1,c2,ans', '차례로: 후보 셋, 답');
   eq(S.grade(lst, { c0: 54, c1: 18, c2: 36, ans: 36 }).correct, true, '후보 순서는 상관없음');
@@ -57,12 +62,13 @@
 
   // ---- 무작위 문제 -------------------------------------------------------
   var rng = S.mulberry32(2026);
-  all(3000, '모든 종류: 답 하나, 후보 2~5개, 풀이 끝 = 답, 정답은 정답', function (i) {
+  all(4000, '모든 종류: 답 하나, 후보 2~5개, 풀이 끝 = 답, 정답은 정답', function (i) {
     var q = S.generate(S.KINDS[i % S.KINDS.length], rng);
     if (q.sols.length !== 1) return q.kind + ' 답 ' + q.sols.length + '개';
     if (q.cands.length < 2 || q.cands.length > 5) return q.kind + ' 후보 ' + q.cands.length;
     if (!S.divAll(q.ans, q.divs) || !S.inBound(q, q.ans) || !S.relOk(q, q.ans)) return q.kind + ' 답이 조건을 안 맞음';
-    if (q.kind === 'three' && q.divs.length !== 3) return 'three 나누는 수';
+    if ((q.kind === 'three' || q.kind === 'sub') && q.divs.length !== 3) return q.kind + ' 나누는 수';
+    if (q.kind === 'sub' && !/minus/.test(q.rel)) return 'sub 자리 조건 ' + q.rel;
     var txt = S.conditions(q).join() + S.solutionLines(q).join();
     if (/undefined|NaN|: $|: ,/.test(txt)) return q.kind + ' 글 ' + txt;
     if (!new RegExp(': ' + q.ans + '$').test(S.solutionLines(q).slice(-1)[0])) return q.kind + ' 풀이 끝';

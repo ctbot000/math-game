@@ -9,6 +9,7 @@
  *   4-2        9 ÷ ㉠ = ㉡ ÷ 2, 몫은 한 자리 수 → (1, 18), (3, 6), (9, 2)
  *   4-3        10 ÷ ㉠ = ㉡ ÷ 3, ㉡ = ㉠ + 1 → ㉠ = 5, ㉡ = 6
  *   4-4        12 ÷ ㉠ = ㉡ ÷ 3, 서로 다른 한 자리 수, ㉠ < ㉡ → ㉠ = 4, ㉡ = 9
+ *   MATH MASTER 5  6 ÷ ㉠ = ㉡ ÷ 5, ㉠ 은 한 자리 수, ㉡ 은 두 자리 수, ㉠ + ㉡ = 13 → ㉠ = 3, ㉡ = 10
  *
  * 풀이의 줄기: a ÷ ㉠ 이 나누어떨어지려면 ㉠ 은 a 를 나눌 수 있는 수(곱해서 a 가 되는 수).
  *   ㉠ 마다 몫 a ÷ ㉠ 을 구하고, ㉡ = 몫 × c. 그중 조건에 맞는 것을 고른다.
@@ -25,8 +26,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // box: □ 하나, sum: ㉠ + ㉡ (차례로), pairs: 모든 경우, diff: ㉡ − ㉠, digit: 서로 다른 한 자리 수
-  var KINDS = ['box', 'sum', 'pairs', 'diff', 'digit'];
+  // box: □ 하나, sum: ㉠ + ㉡ (차례로), pairs: 모든 경우, diff: ㉡ − ㉠, digit: 서로 다른 한 자리 수,
+  // place: ㉠ 한 자리·㉡ 두 자리 수와 합 (MATH MASTER 5)
+  var KINDS = ['box', 'sum', 'pairs', 'diff', 'digit', 'place'];
 
   // ------------------------------------------------------------------ 난수
 
@@ -66,6 +68,9 @@
     return divisors(a).map(function (g) { return { g: g, q: a / g, n: a / g * c }; });
   }
 
+  /** ㉠ 은 한 자리 수, ㉡ 은 두 자리 수 */
+  function placeOk(r) { return r.g <= 9 && r.n >= 10 && r.n <= 99; }
+
   /** 문제 조건에 맞는 후보인가 */
   function fits(q, r) {
     switch (q.kind) {
@@ -73,6 +78,7 @@
       case 'pairs': return r.q <= 9;
       case 'diff': return r.n - r.g === q.d;
       case 'digit': return r.g <= 9 && r.n <= 9 && r.g !== r.n && r.g < r.n;
+      case 'place': return placeOk(r) && r.g + r.n === q.S;
       default: return false;
     }
   }
@@ -136,6 +142,16 @@
           }
           break;
         }
+        case 'place': {
+          a = composite(rng, 4, 12); c = randInt(rng, 2, 9);
+          list = candidates(a, c).filter(placeOk);
+          if (!list.length) break;
+          r = pick(rng, list);
+          var qp = make('place', a, c, { S: r.g + r.n });
+          // 답이 하나뿐이고, 자리 수가 안 맞는 후보(함정)가 하나는 있게
+          if (qp.sols.length === 1 && qp.rows.length <= 6 && qp.rows.some(function (x) { return !placeOk(x); })) return qp;
+          break;
+        }
         case 'digit': {
           a = composite(rng, 6, 36); c = randInt(rng, 2, 5);
           var q0 = make('digit', a, c, {});
@@ -160,7 +176,8 @@
     box: function () { return make('box', 10, 4, { b: 8 }); },
     pairs: function () { return make('pairs', 9, 2); },
     diff: function () { return make('diff', 10, 3, { d: 1 }); },
-    digit: function () { return make('digit', 12, 3); }
+    digit: function () { return make('digit', 12, 3); },
+    place: function () { return make('place', 6, 5, { S: 13 }); }
   };
 
   function worksheet(kind) { return SHEETS[kind](); }
@@ -178,6 +195,7 @@
       case 'sum': return '㉠과 ㉡의 합이 ' + q.S + '일 때, ㉠과 ㉡에 알맞은 수를 구해 보세요. (단, ㉠ < ㉡)';
       case 'pairs': return '㉠과 ㉡에 알맞은 수를 (㉠, ㉡)이라고 쓸 때, (㉠, ㉡)이 될 수 있는 경우를 모두 구해 보세요. (단, 몫은 한 자리 수입니다.)';
       case 'diff': return '㉡이 ㉠보다 ' + q.d + '만큼 더 큰 수일 때, ㉠과 ㉡에 알맞은 수를 각각 구해 보세요.';
+      case 'place': return '㉠은 한 자리 수, ㉡은 두 자리 수이고 ㉠과 ㉡의 합이 ' + q.S + '입니다. ㉠과 ㉡에 알맞은 수를 각각 구해 보세요.';
       default: return '㉠과 ㉡은 서로 다른 한 자리 수입니다. ㉠과 ㉡에 알맞은 수를 각각 구해 보세요. (단, ㉠ < ㉡)';
     }
   }
@@ -228,6 +246,9 @@
         why = '㉡ − ㉠ = ' + (r.n > r.g ? r.n - r.g : '?');
         if (r.n <= r.g) why = '㉡이 더 작아요';
         break;
+      case 'place':
+        why = r.g > 9 ? '㉠이 두 자리 수' : r.n < 10 ? '㉡이 한 자리 수' : r.n > 99 ? '㉡이 세 자리 수' : '합 ' + (r.g + r.n);
+        break;
       default:
         why = r.g > 9 || r.n > 9 ? '두 자리 수' : r.g === r.n ? '같은 수' : r.g > r.n ? '㉠ < ㉡ 아님' : '';
     }
@@ -239,6 +260,7 @@
       case 'sum': return '㉠ + ㉡ = ' + q.S + ('013678'.indexOf(String(q.S).slice(-1)) >= 0 ? '이고' : '고') + ' ㉠ < ㉡';
       case 'pairs': return '몫이 한 자리 수';
       case 'diff': return '㉡ − ㉠ = ' + q.d;
+      case 'place': return '㉠ 한 자리, ㉡ 두 자리, ㉠ + ㉡ = ' + q.S;
       default: return '서로 다른 한 자리 수이고 ㉠ < ㉡';
     }
   }
@@ -288,6 +310,7 @@
       case 'sum': return r.g >= r.n ? 'order' : 'otherPair';
       case 'pairs': return 'bigQuot';
       case 'diff': return 'otherPair';
+      case 'place': return placeOk(r) ? 'otherPair' : 'place';
       default: return r.g === r.n ? 'same' : r.g > 9 || r.n > 9 ? 'twoDigit' : 'order';
     }
   }
@@ -295,7 +318,7 @@
   /** ㉠ 이 a 를 나눌 수 없는 수 */
   function offList(q, g, n) {
     if (q.kind === 'diff' && n - g === q.d) return 'onlyDiff';
-    if (q.kind === 'sum' && n + g === q.S) return 'onlySum';
+    if ((q.kind === 'sum' || q.kind === 'place') && n + g === q.S) return 'onlySum';
     return 'notDivisor';
   }
 
@@ -306,7 +329,7 @@
    *   ㉠·㉡: noTimes (㉡ 을 몫으로), swap (㉠·㉡ 자리 바꿈), notDivisor (a 를 나눌 수 없는 ㉠),
    *     onlySum / onlyDiff (합·차만 맞추고 식은 안 맞음), otherPair (식은 맞는데 합·차가 다름),
    *     order (㉠ < ㉡ 아님), bigQuot (몫이 두 자리), same (같은 수), twoDigit (두 자리 수),
-   *     repeat (같은 경우를 두 번), calc, null
+   *     place (㉠ 한 자리·㉡ 두 자리가 아님), repeat (같은 경우를 두 번), calc, null
    */
   function grade(q, value) {
     var ok = {};
