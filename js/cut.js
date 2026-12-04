@@ -274,16 +274,22 @@
     return '<text x="' + x + '" y="' + y + '" text-anchor="middle" class="' + (cls || 'lb') + '">' + s + '</text>';
   }
 
+  /** (x1, y1) → (x2, y2) 를 잇는 점선 호. (dx, dy) 쪽으로 볼록하다 (꼭대기는 그 절반만큼 떨어진다) */
+  function arc(x1, y1, x2, y2, dx, dy) {
+    var cx = (x1 + x2) / 2 + dx * 2, cy = (y1 + y2) / 2 + dy * 2;
+    return '<path d="M' + x1 + ' ' + y1 + ' Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y2 + '" class="arc"/>';
+  }
+
   /**
    * SVG 그림. 처음 직사각형을 비율대로 그리고, 적힌 변에 길이를 단다.
    * 정사각형 문제는 학습지처럼 첫 정사각형만 점선으로, reveal 이면 모두. 작은 직사각형 문제는 처음부터 모두(학습지 그림).
    */
   function figure(q, reveal) {
-    var maxW = 250, maxH = 140;
+    var maxW = 240, maxH = 140;
     var k = Math.min(maxW / q.W, maxH / q.H);
     var w = q.W * k, h = q.H * k;
-    var X = 50 + (maxW - w) / 2, Y = 30;
-    var Wsvg = 360, Hsvg = Y + h + 40;
+    var X = 50 + (maxW - w) / 2, Y = 38;
+    var Wsvg = 360, Hsvg = Y + h + (reveal ? 54 : 36);
     var out = ['<svg viewBox="0 0 ' + Wsvg + ' ' + Hsvg + '" class="fig" role="img" aria-label="직사각형 그림">'];
     out.push('<rect x="' + X + '" y="' + Y + '" width="' + w + '" height="' + h + '" class="paper"/>');
     var cw = (q.kind === 'rect' ? q.sw : q.s) * k, ch = (q.kind === 'rect' ? q.sh : q.s) * k;
@@ -296,15 +302,23 @@
     if (q.kind === 'rest') {
       var rx = X + q.a * q.s * k;
       out.push('<rect x="' + rx + '" y="' + Y + '" width="' + (q.r * k) + '" height="' + h + '" class="left"/>');
-      out.push(text(rx + q.r * k / 2 + 10, Y + h + 16, q.r + ' cm', 'lb-d'));
+      out.push(arc(rx, Y + h + 2, rx + q.r * k, Y + h + 2, 0, 9));
+      out.push(text(rx + q.r * k / 2 + 10, Y + h + 26, q.r + ' cm', 'lb-d'));
     }
     // 길이 표시
     var showW = q.given === 'w' || reveal, showH = q.given === 'h' || reveal;
-    if (showW) out.push(text(X + w / 2, Y - 10, q.W + ' cm', q.given === 'w' ? 'lb' : 'lb-a'));
-    if (showH) out.push('<text x="' + (X + w + 8) + '" y="' + (Y + h / 2 + 4) + '" class="' + (q.given === 'h' ? 'lb' : 'lb-a') + '">' + q.H + ' cm</text>');
+    // 길이마다 그 범위를 점선 호로 (위쪽 가로, 오른쪽 세로)
+    if (showW) {
+      out.push(arc(X, Y - 3, X + w, Y - 3, 0, -12));
+      out.push(text(X + w / 2, Y - 19, q.W + ' cm', q.given === 'w' ? 'lb' : 'lb-a'));
+    }
+    if (showH) {
+      out.push(arc(X + w + 3, Y, X + w + 3, Y + h, 12, 0));
+      out.push('<text x="' + (X + w + 19) + '" y="' + (Y + h / 2 + 4) + '" class="' + (q.given === 'h' ? 'lb' : 'lb-a') + '">' + q.H + ' cm</text>');
+    }
     if (!all) out.push(text(X + cw / 2, Y + ch / 2 + 4, q.s, 'lb-s'));
     if (reveal) {
-      out.push(text(X + w / 2, Y + h + 30, '가로 ' + q.a + '개 × 세로 ' + q.b + (q.kind === 'rect' ? '줄' : '개') + ' = ' + q.n + '개', 'cnt'));
+      out.push(text(X + w / 2, Y + h + (q.kind === 'rest' ? 46 : 28), '가로 ' + q.a + '개 × 세로 ' + q.b + (q.kind === 'rect' ? '줄' : '개') + ' = ' + q.n + '개', 'cnt'));
     }
     out.push('</svg>');
     return out.join('');
