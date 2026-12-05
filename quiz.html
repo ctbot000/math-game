@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="맞히면 얻고 틀리면 잃는 점수 — 4점을 얻고 1점을 잃는 퀴즈에서 50문제를 풀어 155점이면 틀린 문제는? 한 문제 틀릴 때마다 4 + 1점씩 낮아진다.">
+<title>맞히면 얻고 틀리면 잃는 점수</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%230284c7'/><path d='M8 16.5l3.5 3.5 6-7' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><path d='M20 21h5' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/quiz.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-quiz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 9.5l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 9h6M18 6v6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4 16l4 4M8 16l-4 4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M15 18h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <div>
+        <h1>맞히면 얻고 틀리면 잃는 점수</h1>
+        <p>초등 3학년 · 곱셈 — 한 문제를 틀리면 얻을 점수도 못 얻고 잃기까지</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">모두 맞혔다고 하고 시작해요. 한 문제를 틀리면 <b>얻을 점수도 못 얻고</b>, <b>잃는 점수만큼 또</b> 낮아져요.</p>
+    <ul>
+      <li><b>모두 맞히면</b> — 맞히면 4점, 50문제: <code>50 × 4 = 200</code>(점)</li>
+      <li><b>한 문제 틀리면</b> — <code>49 × 4 − 1 × 1 = 195</code>, 두 문제면 <code>190</code> → <code>4 + 1 = 5</code>점씩 낮아져요 (1점이 아니에요)</li>
+      <li><b>틀린 문제</b> — 155점을 얻었으면 <code>200 − 155 = 45</code>, <code>45 ÷ 5 = 9</code>(개)</li>
+      <li><b>맞힌 문제</b> — <code>50 − 9 = 41</code>(개). 확인: <code>41 × 4 − 9 × 1 = 155</code></li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/quiz.js"></script>
+<script src="js/quiz-game.js"></script>
+</body>
+</html>
