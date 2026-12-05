@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="겹쳐 이어 붙인 테이프 — 몇 cm씩 겹쳤는지, 테이프 한 장의 길이, 네 변의 합으로 겹친 길이 구하기. 겹친 곳은 장 수보다 하나 적다.">
+<title>겹쳐 이어 붙인 테이프</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%23d97706'/><rect x='6' y='12' width='12' height='8' fill='%23fff' opacity='.85'/><rect x='14' y='12' width='12' height='8' fill='%23fff' opacity='.6'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/tape.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-tape" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="9" height="6" rx=".8" fill="#fff" opacity=".9"/><rect x="8" y="9" width="8" height="6" fill="#fff" opacity=".55"/><rect x="13" y="9" width="9" height="6" rx=".8" fill="#fff" opacity=".9"/><rect x="8" y="9" width="3" height="6" fill="#fff"/><rect x="13" y="9" width="3" height="6" fill="#fff"/><path d="M8 17.5q1.5 2 3 0M13 17.5q1.5 2 3 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="1.5 1"/></svg></span>
+      <div>
+        <h1>겹쳐 이어 붙인 테이프</h1>
+        <p>초등 3학년 · 곱셈 — 테이프 n장을 이으면 겹친 곳은 n − 1군데</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex"><code>테이프 길이의 합 − 겹친 길이의 합 = 이어 붙인 전체 길이</code>. 테이프 7장을 이으면 겹친 곳은 <b>6군데</b>예요.</p>
+    <ul>
+      <li><b>겹친 길이</b> — 58 cm 7장이 352 cm: <code>58 × 7 = 406</code>, <code>406 − 352 = 54</code>, <code>54 ÷ 6 = 9</code> → 9 cm</li>
+      <li><b>한 장의 길이</b> — 10 cm씩 겹친 8장이 3 m 30 cm: <code>330 + 10 × 7 = 400</code>, <code>50 × 8 = 400</code> → 50 cm</li>
+      <li><b>네 변의 합</b> — 세로 10 cm, 네 변의 합 248 cm: <code>(가로 + 10) × 2 = 248</code> → 가로 114 cm, <code>24 × 6 − 114 = 30</code>, <code>30 ÷ 5 = 6</code> → 6 cm</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 확인·다음 문제</p>
+</div>
+
+<script src="js/tape.js"></script>
+<script src="js/tape-game.js"></script>
+</body>
+</html>

@@ -65,6 +65,8 @@
 <script src="js/fraceq.test.js"></script>
 <script src="js/laws.js"></script>
 <script src="js/laws.test.js"></script>
+<script src="js/tape.js"></script>
+<script src="js/tape.test.js"></script>
 <script>
   var suites = [
     { name: 'korean-number.js', results: window.KOREAN_NUMBER_TEST_RESULTS || [] },
@@ -88,7 +90,8 @@
     { name: 'cut.js', results: window.CUT_TEST_RESULTS || [] },
     { name: 'divword.js', results: window.DIVWORD_TEST_RESULTS || [] },
     { name: 'fraceq.js', results: window.FRACEQ_TEST_RESULTS || [] },
-    { name: 'laws.js', results: window.LAWS_TEST_RESULTS || [] }
+    { name: 'laws.js', results: window.LAWS_TEST_RESULTS || [] },
+    { name: 'tape.js', results: window.TAPE_TEST_RESULTS || [] }
   ];
   var all = [].concat.apply([], suites.map(function (s) { return s.results; }));
   var failedCount = all.filter(function (r) { return !r.pass; }).length;
