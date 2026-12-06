@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="곱셈 문장제 — 구슬 2개를 넣으면 5개, 4개면 11개가 나오는 마술 상자의 규칙, 같은 수만큼 사면 남는 돈, 하루에 6시간씩 나무를 심으면 며칠?">
+<title>곱셈 문장제</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%23ea580c'/><rect x='8' y='12' width='13' height='12' rx='1.5' fill='none' stroke='%23fff' stroke-width='2'/><circle cx='14.5' cy='8' r='2.2' fill='%23fff'/><path d='M23 14v6M20 17h6' stroke='%23fff' stroke-width='1.8'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/mulword.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-mulword" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="11" height="11" rx="1.5" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3 11.5h11" stroke="#fff" stroke-width="1.6"/><circle cx="8.5" cy="4.5" r="1.8" fill="#fff"/><path d="M16.5 13.5h5M19 11v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="19" cy="5.5" r="1.6" fill="#fff"/></svg></span>
+      <div>
+        <h1>곱셈 문장제</h1>
+        <p>초등 3학년 · 곱셈 — 마술 상자의 규칙, 같은 수만큼 사면 남는 돈, 며칠 걸릴까</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">빈칸을 위에서부터 차례로 채워요. 나눗셈이 구구단을 넘으면 곱셈으로 맞춰 봐요: <code>48 × □ = 240</code>.</p>
+    <ul>
+      <li><b>마술 상자</b> — 2 → 5, 4 → 11, 6 → 17: 2개 늘 때 6개씩, 1개마다 3개씩. <code>2 × 3 = 6</code>보다 1 적으니 규칙은 <code>넣은 수 × 3 − 1</code>, 12개면 <code>35</code>개. 「먼저 생각해 봐요」의 규칙(× 2 + 1)과는 달라요</li>
+      <li><b>남는 돈</b> — 36원·30원: 한 장마다 <code>6</code>원씩 덜 써서 30원이 남았으니 <code>30 ÷ 6 = 5</code>장, 가진 돈은 <code>36 × 5 = 180</code>원</li>
+      <li><b>며칠 걸릴까</b> — 7명이 한 시간에 8그루, 하루 6시간: 하루에 <code>8 × 6 = 48</code>그루, <code>48 × 5 = 240</code> → 5일. 7명은 8그루에 이미 들어 있어요</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/mulword.js"></script>
+<script src="js/mulword-game.js"></script>
+</body>
+</html>
