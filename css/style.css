@@ -158,6 +158,9 @@ body {
 .logo-mulword { background: linear-gradient(145deg, #fb923c, #c2410c); }
 .logo-mulword svg { width: 24px; height: 24px; }
 .game-card .logo-mulword svg { width: 28px; height: 28px; }
+.logo-unitrel { background: linear-gradient(145deg, #38bdf8, #4338ca); }
+.logo-unitrel svg { width: 24px; height: 24px; }
+.game-card .logo-unitrel svg { width: 28px; height: 28px; }
 
 .brand h1 { margin: 0; font-size: 17px; letter-spacing: -0.2px; }
 /* 좁은 화면에서 한글이 단어 중간에서 끊기지 않도록 */

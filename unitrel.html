@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="단위 사이의 관계 — 5mm → 50cm는 몇 배? 1초 → 1분 → 1시간 → 1일은 몇 배씩? □배로 이어진 길이·시간 단위 사슬">
+<title>단위 사이의 관계</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%234f46e5'/><rect x='5' y='17' width='8' height='7' rx='1.5' fill='%23fff'/><rect x='19' y='17' width='8' height='7' rx='1.5' fill='%23fff'/><path d='M9 15q7-9 14 0' fill='none' stroke='%23fff' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/unitrel.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-unitrel" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="14" width="7.5" height="6" rx="1.4" fill="#fff"/><rect x="14.5" y="14" width="7.5" height="6" rx="1.4" fill="#fff"/><path d="M6 12.5Q12 2 18 12.5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M15.6 11.6l2.6 1.4.2-2.9" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div>
+        <h1>단위 사이의 관계</h1>
+        <p>초등 3학년 · 길이와 시간 — □배로 이어진 단위 사슬</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">두 칸을 <b>같은 단위</b>로 바꿔서 몇 배인지 봐요. 수만 보거나 단위만 보면 틀려요.</p>
+    <ul>
+      <li><b>길이</b> — <code>1cm = 10mm</code>, <code>1m = 100cm</code>, <code>1km = 1000m</code>. 5mm → 50cm: <code>50cm = 500mm</code>이니 <code>100</code>배 (수만 보면 10배, 단위만 봐도 10배지만 둘 다 바뀌었어요). 50cm → 5m: <code>5m = 500cm</code>이니 <code>10</code>배</li>
+      <li><b>시간</b> — <code>1분 = 60초</code>, <code>1시간 = 60분</code>, <code>1일 = 24시간</code>. 1시간 → 1일은 60배가 아니라 <code>24</code>배</li>
+      <li><b>아래 화살표</b> — 건너뛴 위 화살표의 배를 <b>곱해요</b>: 100배의 10배는 <code>100 × 10 = 1000</code>배 (더하면 110이 돼서 틀려요)</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">몇 배인지 숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/unitrel.js"></script>
+<script src="js/unitrel-game.js"></script>
+</body>
+</html>
