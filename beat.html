@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="음표 박자 수의 합 — 8분음표 8/16, 16분음표 4/16, 점 4분음표 1 8/16처럼 음표의 박자 수를 분모가 같은 분수로 더하기.">
+<title>음표 박자 수의 합</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%238b5cf6'/><ellipse cx='11' cy='22' rx='3.6' ry='2.7' fill='%23fff'/><path d='M14 21.5V8l8 2.5v11' fill='none' stroke='%23fff' stroke-width='2'/><ellipse cx='19' cy='22.5' rx='3.6' ry='2.7' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/beat.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-beat" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="7" cy="18" rx="3.4" ry="2.5" transform="rotate(-20 7 18)" fill="#fff"/><path d="M10 17.5V4.5l8 2.5v11" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><ellipse cx="15" cy="18.2" rx="3.4" ry="2.5" transform="rotate(-20 15 18.2)" fill="#fff"/><path d="M10 9l8 2.5" stroke="#fff" stroke-width="1.9"/></svg></span>
+      <div>
+        <h1>음표 박자 수의 합</h1>
+        <p>초등 4학년 · 분수의 덧셈 — 한 마디의 박자 수를 분모가 16인 분수로 더해요</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">음표마다 표에서 박자 수를 찾아 더해요. 분모는 16 그대로 두고 분자끼리, 자연수끼리 더해요. <code>16/16 = 1</code>이에요.</p>
+    <ul>
+      <li><b>꼬리</b> — 꼬리 1개는 8분음표 <code>8/16</code>, 2개는 16분음표 <code>4/16</code>, 3개는 32분음표 <code>2/16</code></li>
+      <li><b>머리</b> — 속이 찬 4분음표는 <code>1</code>, 속이 빈 2분음표는 <code>2</code></li>
+      <li><b>점</b> — 점이 붙으면 반만큼 늘어요: 점 4분음표 <code>1 8/16</code>, 점 8분음표 <code>12/16</code></li>
+      <li><b>예</b> — <code>4/16 + 4/16 + 1 + 1 8/16</code>: 분수끼리 <code>16/16 = 1</code>, 자연수끼리 <code>1 + 1 = 2</code> → <code>3</code></li>
+      <li><b>답 쓰기</b> — 답이 자연수면 분수 칸은 비워 둬요. <code>2 16/16</code>처럼 쓰지 말고 <code>3</code>으로</li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/beat.js"></script>
+<script src="js/beat-game.js"></script>
+</body>
+</html>

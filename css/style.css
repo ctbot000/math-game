@@ -152,6 +152,9 @@ body {
 .logo-quiz { background: linear-gradient(145deg, #38bdf8, #0369a1); }
 .logo-quiz svg { width: 24px; height: 24px; }
 .game-card .logo-quiz svg { width: 28px; height: 28px; }
+.logo-beat { background: linear-gradient(145deg, #a78bfa, #6d28d9); }
+.logo-beat svg { width: 24px; height: 24px; }
+.game-card .logo-beat svg { width: 28px; height: 28px; }
 
 .brand h1 { margin: 0; font-size: 17px; letter-spacing: -0.2px; }
 /* 좁은 화면에서 한글이 단어 중간에서 끊기지 않도록 */
