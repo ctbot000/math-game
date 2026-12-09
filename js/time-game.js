@@ -9,7 +9,7 @@
 
   var STAGES = [
     { id: 'split', label: '큰 단위로', hint: '115분 = □시간 □분 — 60씩 묶어 큰 단위로 바꾸기' },
-    { id: 'join', label: '작은 단위로', hint: '1시간 3분 46초 = □분 □초 — 60을 곱해 작은 단위로 바꾸기' },
+    { id: 'join', label: '작은 단위로', hint: '5분 42초 = □초 — 5 × 60 = 300초에 42초를 더해 342초' },
     { id: 'compare', label: '더 긴 시간', hint: '단위를 맞춰서 더 긴 (짧은) 시간 고르기' },
     { id: 'diff', label: '시간의 차', hint: '두 시간이 몇 분 몇 초 차이 나는지 — 받아내림은 60초' },
     { id: 'story', label: '학습지 문제', hint: '어느 것을 몇 분 몇 초 더 짧게 (길게) 했는지 차례로' },
@@ -28,6 +28,7 @@
     phase: 'answer',      // answer | reveal | over
     q: null,
     lastSig: null,
+    sheetAt: 0,           // 이 단계에서 낸 학습지 문제 수
     hint: false,
     pick: null,           // 학습지 문제에서 고른 활동
     score: 0,
@@ -137,6 +138,15 @@
   }
 
   function nextQuestion() {
+    // 단계의 처음 몇 문제는 학습지 그대로, 차례로
+    if (state.stageId !== 'mix') {
+      var w = D.worksheet(state.stageId, state.sheetAt);
+      if (w) {
+        state.sheetAt++;
+        state.lastSig = signature(w);
+        return w;
+      }
+    }
     var q = D.generate(kindForStage());
     // 같은 문제가 연달아 나오면 한 번 더 뽑는다.
     if (signature(q) === state.lastSig) q = D.generate(q.kind);
@@ -207,6 +217,12 @@
           head: '1시간은 100분이 아니라 60분이에요.',
           body: q.items.filter(function (x) { return x.h; }).map(function (x) { return D.convertLine(x, ['m', 's']); }).join(' · ')
         };
+      case 'addOnly':
+        return { head: '수끼리 더하면 안 돼요. ' + D.josa(bigFirst(q), '을를') + ' 먼저 ' + (q.units[0] === 's' ? '초로' : '분으로') + ' 바꿔요.', body: joinSteps(q) };
+      case 'noLow':
+        return { head: '남은 ' + q.given[q.units[0]] + D.UNIT_NAME[q.units[0]] + '도 더해야 해요.', body: joinSteps(q) };
+      case 'noTimes':
+        return { head: '60을 더하지 않고 곱해요. ' + (q.units[0] === 's' ? '1분이 60초니까 ' : '1시간이 60분이니까 ') + bigFirst(q) + '은 그 몇 배예요.', body: joinSteps(q) };
       case 'unnormalized': {
         var low = q.units[q.units.length - 1];
         var up = D.ORDER[D.ORDER.indexOf(low) - 1];
@@ -248,6 +264,24 @@
         }
         return { head: '「□분 □초」로 맞춘 뒤 빼요.', body: D.diffSteps(q.items).sub };
     }
+  }
+
+  /** 5분 42초 → '5분' (작은 단위로 바꿀 큰 단위 부분) */
+  function bigFirst(q) {
+    var u = q.units[0];
+    var big = {};
+    D.ORDER.forEach(function (x) { if (x !== u && q.given[x] !== undefined) big[x] = q.given[x]; });
+    return D.format(big);
+  }
+
+  /** '5분 = 5 × 60초 = 300초, 300초 + 42초 = 342초' */
+  function joinSteps(q) {
+    var u = q.units[0], g = q.given;
+    var parts = D.ORDER.filter(function (x) { return x !== u && g[x] !== undefined; }).map(function (x) {
+      var per = x === 'h' && u === 's' ? 3600 : 60;
+      return g[x] + D.UNIT_NAME[x] + ' = ' + g[x] + ' × ' + per + D.UNIT_NAME[u] + ' = ' + g[x] * per + D.UNIT_NAME[u];
+    });
+    return parts.join(', ') + ' → ' + D.convertLine(g, q.units);
   }
 
   /** 두 시간을 맞출 단위. 분 단위 쌍은 「□분 □초」, 초 단위 쌍(200초와 3분 25초)은 「□초」 */
@@ -703,6 +737,8 @@
     state.asked = 0;
     state.correct = 0;
     state.phase = 'answer';
+    state.lastSig = null;
+    state.sheetAt = 0;
     if (state.mode === 'challenge') {
       state.endsAt = Date.now() + CHALLENGE_SECONDS * 1000;
       state.timerId = setInterval(onTick, 200);

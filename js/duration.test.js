@@ -125,6 +125,14 @@
   var jq = { kind: 'join', given: walk, units: ['m', 's'], answer: { m: 63, s: 46 } };
   eq(D.grade(jq, { m: 103, s: 46 }).mistake, 'hundred', '풀어 바꾸기: 103분 46초는 hundred');
 
+  var ws = D.worksheet('join', 0);
+  eq(D.format(ws.given) + ' = ' + ws.answer.s + '초', '5분 42초 = 342초', '학습지: 5분 42초 = 342초');
+  eq(D.grade(ws, { s: 342 }).correct, true, '학습지: 정답');
+  eq([542, 47, 300, 107, 340].map(function (v) { return D.grade(ws, { s: v }).mistake; }).join(),
+    'hundred,addOnly,noLow,noTimes,', '학습지: 542·47·300·107 진단');
+  eq(D.worksheet('join', 1) + ':' + D.worksheet('split', 0), 'null:null', '학습지는 한 문제');
+  eq(D.grade({ kind: 'join', given: { h: 1, m: 3 }, units: ['m'], answer: { m: 63 } }, { m: 4 }).mistake, 'addOnly', '1시간 3분 → 4분은 addOnly');
+
   var cq = { kind: 'compare', items: [drawing, walk], ask: 'shorter', answer: 1 };
   eq(D.grade(cq, 1).correct, true, '비교: 정답');
   eq(D.grade(cq, 0).mistake, 'flip', '비교: 거꾸로 고름');

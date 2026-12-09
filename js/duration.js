@@ -6,6 +6,9 @@
  * 시간 하나는 {h, m, s} 로 나타낸다. 적힌 단위만 들어 있다 — 115분은 {m: 115},
  * 1시간 3분 46초는 {h: 1, m: 3, s: 46}. 답할 단위는 units 로 정한다 (['m', 's'] 는 「□분 □초」).
  *
+ * 학습지 (수학 3-1, 5. 길이와 시간): 「5분 42초 = □초」 — 답 342. 사진 속 아이의 답은 지워져 읽을 수 없고, 옆에
+ * 빨간 60 (1분 = 60초) 이 적혀 있다. 단계 「작은 단위로」의 첫 문제로 낸다.
+ *
  * 브라우저에서는 window.Duration, Node 에서는 module.exports 로 노출된다.
  */
 (function (root, factory) {
@@ -236,6 +239,16 @@
     return q;
   }
 
+  var SHEETS = {
+    join: [{ kind: 'join', given: { m: 5, s: 42 }, units: ['s'], answer: { s: 342 }, sheet: true }]
+  };
+
+  /** 단계의 i 번째 학습지 문제 (없으면 null) */
+  function worksheet(kind, i) {
+    var list = SHEETS[kind] || [];
+    return list[i || 0] || null;
+  }
+
   function longerIndex(items) {
     return toSec(items[0]) > toSec(items[1]) ? 0 : 1;
   }
@@ -262,6 +275,9 @@
    *
    * mistake 는 흔한 실수를 짚는 데 쓴다:
    *   hundred      1시간을 100분 (1분을 100초) 으로 봤다 — 115분 → 1시간 15분
+   *   addOnly      수끼리 더했다 — 5분 42초 → 47초
+   *   noLow        큰 단위만 바꾸고 작은 단위를 안 더했다 — 5분 42초 → 300초
+   *   noTimes      큰 단위를 60배 하지 않고 60을 더했다 — 5분 42초 → 107초
    *   unnormalized 크기는 맞는데 60 이 넘는 단위를 올리지 않았다 — 50분 74초
    *   borrow100    빼면서 1분을 100초로 내려 받았다 — 51분 54초
    *   noBorrow     초끼리 거꾸로 뺐다 (46 − 0) — 52분 46초
@@ -302,6 +318,7 @@
     if (q.kind === 'split' || q.kind === 'join') {
       if (same(answer, hundredConvert(q.given, units), units)) res.mistake = 'hundred';
       else if (toSec(answer) === toSec(want) && !normalized(answer, units)) res.mistake = 'unnormalized';
+      else if (q.kind === 'join' && units.length === 1) res.mistake = joinMistake(q, answer[units[0]]);
       return res;
     }
     var x = q.items[0];
@@ -313,6 +330,19 @@
       res.mistake = 'hundred';
     }
     return res;
+  }
+
+  /** 「□분」·「□초」 하나로 바꾸는 문제의 흔한 실수 (없으면 null) */
+  function joinMistake(q, v) {
+    var u = q.units[0], g = q.given, us = unitsOf(g);
+    var low = g[u] || 0;
+    var sum = us.reduce(function (s, x) { return s + g[x]; }, 0);
+    var bigOnly = (toSec(g) - low * UNIT_SEC[u]) / UNIT_SEC[u];
+    var plus60 = us.reduce(function (s, x) { return s + (x === u ? g[x] : g[x] + 60); }, 0);
+    if (v === sum) return 'addOnly';
+    if (low && v === bigOnly) return 'noLow';
+    if (v === plus60) return 'noTimes';
+    return null;
   }
 
   /** 자리마다 큰 수에서 작은 수를 뺀 값 (받아내림을 안 한 실수) */
@@ -395,6 +425,7 @@
     noBorrow: noBorrow,
     mulberry32: mulberry32,
     generate: generate,
+    worksheet: worksheet,
     longerIndex: longerIndex,
     parseNum: parseNum,
     grade: grade,
