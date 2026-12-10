@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="길이와 시간의 계산 — 겹쳐 이은 테이프의 겹친 길이(cm·mm), 되돌아온 길(km·m), 시계로 잰 공부 시간(시·분·초), 낮의 길이(오전·오후)">
+<title>길이와 시간의 계산</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%23db2777'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2'/><path d='M16 10v6l4 3' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/lentime.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-lentime" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9.5" cy="10" r="6.5" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M9.5 6v4l2.6 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.5h18M3 18.5v4M21 18.5v4M12 19.5v2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <div>
+        <h1>길이와 시간의 계산</h1>
+        <p>초등 3학년 · 길이와 시간 — 겹친 테이프, 되돌아온 길, 시계로 잰 시간, 낮의 길이</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">같은 단위끼리 계산해요. <code>10 mm = 1 cm</code>, <code>1000 m = 1 km</code>, <code>60초 = 1분</code>, <code>60분 = 1시간</code> — 모자라면 큰 단위 하나를 내려요.</p>
+    <ul>
+      <li><b>겹친 테이프</b> — 두 테이프를 그냥 이은 길이 <code>28 cm 5 mm + 17 cm 9 mm = 46 cm 4 mm</code>에서 전체 <code>36 cm 6 mm</code>를 빼면 겹친 부분 <code>9 cm 8 mm</code></li>
+      <li><b>되돌아온 길</b> — 1 km 700 m 갔다가 850 m 되돌아오면 지금 집에서 <code>850 m</code>. 공원까지 <code>3 km 150 m − 850 m = 2 km 300 m</code></li>
+      <li><b>시계로 잰 시간</b> — 짧은바늘은 시, 긴바늘은 분, 가장 가는 바늘은 초. <code>4시 8분 12초 − 2시 47분 30초 = 1시간 20분 42초</code></li>
+      <li><b>낮의 길이</b> — 오후 7시 31분은 <code>19시 31분</code>. <code>19시 31분 − 6시 47분 = 12시간 44분</code></li>
+    </ul>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/lentime.js"></script>
+<script src="js/lentime-game.js"></script>
+</body>
+</html>
