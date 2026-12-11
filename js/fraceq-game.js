@@ -13,11 +13,12 @@
     { id: 'borrow', label: '받아내림', hint: '②⑤⑥⑧ 3 4/5 + □ = 5 1/5 — 자연수에서 1을 빌려 5/5로' },
     { id: 'small', label: '답이 진분수', hint: '⑦⑩ □ + 2 5/8 = 3 2/8 — 빌리고 나면 자연수가 0' },
     { id: 'whole', label: '자연수에서', hint: '⑨ 6 2/7 + □ = 7 — 7을 6 7/7로 바꿔서 빼요' },
+    { id: 'sub', label: '대분수 뺄셈', hint: '10 8 1/4 − 3/4 = □ — 8 1/4를 7 5/4로 바꿔서 빼요' },
     { id: 'mix', label: '혼합', hint: '모든 문제 무작위 — 실전 연습' }
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { proper: 8, mixed: 10, borrow: 14, small: 14, whole: 14 };
+  var POINTS = { proper: 8, mixed: 10, borrow: 14, small: 14, whole: 14, sub: 12 };
 
   var state = {
     mode: 'practice',

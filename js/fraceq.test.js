@@ -32,7 +32,7 @@
   eq(sheet.map(function (q) { return S.equation(q) + ' → ' + S.fmt(q.ans, q.d); }).join(' | '),
     '4/9 + □ = 8/9 → 4/9 | □ + 6 4/6 = 8 5/6 → 2 1/6 | □ + 4 5/10 = 7 7/10 → 3 2/10 | ' +
     '3 4/5 + □ = 5 1/5 → 1 2/5 | 3 8/9 + □ = 9 5/9 → 5 6/9 | □ + 8/11 = 3 2/11 → 2 5/11 | □ + 6 4/5 = 10 1/5 → 3 2/5 | ' +
-    '□ + 2 5/8 = 3 2/8 → 5/8 | 8 4/15 + □ = 9 2/15 → 13/15 | 6 2/7 + □ = 7 → 5/7',
+    '□ + 2 5/8 = 3 2/8 → 5/8 | 8 4/15 + □ = 9 2/15 → 13/15 | 6 2/7 + □ = 7 → 5/7 | 8 1/4 − 3/4 = □ → 7 2/4',
     '학습지 ①~⑩ 식과 답');
 
   var q2 = S.worksheet('borrow', 0);
@@ -51,6 +51,11 @@
   eq([mistake(q9, 1, 2, 7), mistake(q9, 1, 5, 7)].join(), 'keepNum,keepNum', '⑨ 실수: 7 − 6 = 1에 분자 2 그대로, 1 5/7');
   eq(S.grade(S.worksheet('mixed', 1), { w: 3, n: 1, den: 5 }).correct, true, '④ 3 1/5 도 같은 값이면 정답');
 
+  var q10 = S.worksheet('sub', 0);
+  eq(S.solutionLines(q10).join(' | '), '8 1/4에서 1을 4/4로 바꾸면 7 5/4 | 자연수끼리 7 − 0 = 7, 분자끼리 5 − 3 = 2 | □ = 7 2/4', '뺄셈 10 풀이');
+  eq([mistake(q10, 7, 2, 4), mistake(q10, 8, 2, 4), mistake(q10, 6, 6, 4), mistake(q10, 8, 2, 4)].join(), ',flip,improper,flip', '뺄셈 10: 정답, 거꾸로 뺀 8 2/4');
+  eq(S.grade(q10, { w: 7, n: 2, den: 4 }).correct + ' ' + S.figure(q10, false).indexOf('−'), 'true ' + S.figure(q10, false).indexOf('−'), '뺄셈 10 그림');
+
   // ---- 무작위 문제 -------------------------------------------------------
   var rng = S.mulberry32(2026);
   all(4000, '모든 종류: 식이 맞음, 단계 조건, 정답은 정답, 흔한 실수는 오답', function (i) {
@@ -65,6 +70,7 @@
     if (k === 'borrow' && (!q.borrow || !q.ans.w)) return 'borrow';
     if (k === 'small' && (q.ans.w || !q.a.w)) return 'small';
     if (k === 'whole' && q.b.n) return 'whole';
+    if (k === 'sub' && (!q.borrow || q.pos !== 'sub')) return 'sub';
     var txt = S.solutionLines(q).join() + S.hint(q) + S.figure(q, true);
     if (/undefined|NaN/.test(txt)) return k + ' 글';
     if (S.solutionLines(q).slice(-1)[0] !== S.answerText(q)) return k + ' 풀이 끝';

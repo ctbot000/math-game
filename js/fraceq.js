@@ -14,6 +14,8 @@
  *   ⑧  □ + 6 4/5 = 10 1/5     → 3 2/5
  *   ⑨  6 2/7 + □ = 7          → 6 7/7 − 6 2/7 = 5/7
  *   ⑩  8 4/15 + □ = 9 2/15    → 13/15
+ *   뺄셈 (다른 학습지 10번)  8 1/4 − 3/4 = □  → 7 5/4 − 3/4 = 7 2/4. 사진 속 1 에 빨간 동그라미 —
+ *        분자 1 에서 3 을 못 빼는 자리 (거꾸로 빼면 8 2/4, 진단 flip).
  *   (사진 속 아이 답 ①~⑤는 모두 맞았다. 4학년은 약분을 배우기 전이라 답은 문제의 분모 그대로 쓴다.)
  *
  * 수는 {w: 자연수 부분, n: 분자} 와 공통 분모 q.d 로 다룬다.
@@ -30,8 +32,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // proper: 진분수끼리, mixed: 받아내림 없음, borrow: 받아내림, small: 답이 진분수, whole: 자연수에서 빼기
-  var KINDS = ['proper', 'mixed', 'borrow', 'small', 'whole'];
+  // proper: 진분수끼리, mixed: 받아내림 없음, borrow: 받아내림, small: 답이 진분수, whole: 자연수에서 빼기,
+  // sub: 받아내림 있는 대분수 뺄셈식 (b − a = □)
+  var KINDS = ['proper', 'mixed', 'borrow', 'small', 'whole', 'sub'];
 
   // ------------------------------------------------------------------ 난수
 
@@ -72,7 +75,7 @@
   }
 
   /**
-   * a: 알려진 더하는 수, b: 합, pos: 'left' (□ + a = b) | 'right' (a + □ = b)
+   * a: 알려진 더하는 수, b: 합, pos: 'left' (□ + a = b) | 'right' (a + □ = b) | 'sub' (b − a = □)
    */
   function make(kind, d, a, b, pos) {
     var q = { kind: kind, d: d, a: a, b: b, pos: pos };
@@ -84,7 +87,7 @@
 
   function generate(kind, rng) {
     rng = rng || Math.random;
-    var pos = rng() < 0.5 ? 'left' : 'right';
+    var pos = kind === 'sub' ? 'sub' : rng() < 0.5 ? 'left' : 'right';
     for (var tries = 0; tries < 5000; tries++) {
       var d = randInt(rng, 3, 15);
       var an = randInt(rng, 1, d - 1), bn = randInt(rng, 1, d - 1);
@@ -106,6 +109,10 @@
           if (bn >= an) continue;
           aw = randInt(rng, 1, 9); bw = aw + 1;
           break;
+        case 'sub':
+          if (bn >= an) continue;
+          aw = rng() < 0.5 ? 0 : randInt(rng, 1, 4); bw = aw + randInt(rng, 1, 6);
+          break;
         default:   // whole: 합이 자연수
           bn = 0;
           aw = randInt(rng, 1, 8); bw = aw + randInt(rng, 1, 3);
@@ -126,7 +133,8 @@
       make('borrow', 11, F(0, 8), F(3, 2), 'left'), make('borrow', 5, F(6, 4), F(10, 1), 'left')
     ],
     small: [make('small', 8, F(2, 5), F(3, 2), 'left'), make('small', 15, F(8, 4), F(9, 2), 'right')],
-    whole: [make('whole', 7, F(6, 2), F(7, 0), 'right')]
+    whole: [make('whole', 7, F(6, 2), F(7, 0), 'right')],
+    sub: [make('sub', 4, F(0, 3), F(8, 1), 'sub')]
   };
 
   /** i 번째 학습지 문제, 없으면 null */
@@ -139,6 +147,7 @@
 
   function equation(q) {
     var a = fmt(q.a, q.d), b = fmt(q.b, q.d);
+    if (q.pos === 'sub') return b + ' − ' + a + ' = □';
     return q.pos === 'left' ? '□ + ' + a + ' = ' + b : a + ' + □ = ' + b;
   }
 
@@ -159,7 +168,7 @@
 
   function solutionLines(q) {
     var a = fmt(q.a, q.d), b = fmt(q.b, q.d);
-    var out = ['□ = ' + b + ' − ' + a];
+    var out = q.pos === 'sub' ? [] : ['□ = ' + b + ' − ' + a];
     if (q.borrow) {
       var bb = { w: q.b.w - 1, n: q.b.n + q.d };
       var how = q.b.n ? b + '에서 1을 ' + q.d + '/' + ro(q.d) + ' 바꾸면 ' : eul(q.b.w) + ' ' + (bb.w ? bb.w + ' ' : '') + q.d + '/' + ro(q.d) + ' 바꾸면 ';
@@ -263,6 +272,10 @@
     var box = reveal ? '<span class="sq is-ans">' + numHtml(q.ans, q.d) + '</span>' : '<span class="sq">□</span>';
     var a = '<span class="num">' + numHtml(q.a, q.d) + '</span>';
     var b = '<span class="num">' + numHtml(q.b, q.d) + '</span>';
+    if (q.pos === 'sub') {
+      return '<div class="feq" role="img" aria-label="' + equation(q) + '">' + b + '<span class="op">−</span>' + a +
+        '<span class="op">=</span>' + box + '</div>';
+    }
     var left = q.pos === 'left' ? box + '<span class="op">+</span>' + a : a + '<span class="op">+</span>' + box;
     return '<div class="feq" role="img" aria-label="' + equation(q) + '">' + left + '<span class="op">=</span>' + b + '</div>';
   }
