@@ -77,6 +77,8 @@
 <script src="js/unitrel.test.js"></script>
 <script src="js/lentime.js"></script>
 <script src="js/lentime.test.js"></script>
+<script src="js/flight.js"></script>
+<script src="js/flight.test.js"></script>
 <script>
   var suites = [
     { name: 'korean-number.js', results: window.KOREAN_NUMBER_TEST_RESULTS || [] },
@@ -106,7 +108,8 @@
     { name: 'beat.js', results: window.BEAT_TEST_RESULTS || [] },
     { name: 'mulword.js', results: window.MULWORD_TEST_RESULTS || [] },
     { name: 'unitrel.js', results: window.UNITREL_TEST_RESULTS || [] },
-    { name: 'lentime.js', results: window.LENTIME_TEST_RESULTS || [] }
+    { name: 'lentime.js', results: window.LENTIME_TEST_RESULTS || [] },
+    { name: 'flight.js', results: window.FLIGHT_TEST_RESULTS || [] }
   ];
   var all = [].concat.apply([], suites.map(function (s) { return s.results; }));
   var failedCount = all.filter(function (r) { return !r.pass; }).length;

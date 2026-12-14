@@ -164,6 +164,9 @@ body {
 .logo-lentime { background: linear-gradient(145deg, #fda4af, #9f1239); }
 .logo-lentime svg { width: 24px; height: 24px; }
 .game-card .logo-lentime svg { width: 28px; height: 28px; }
+.logo-flight { background: linear-gradient(145deg, #67e8f9, #0e7490); }
+.logo-flight svg { width: 24px; height: 24px; }
+.game-card .logo-flight svg { width: 28px; height: 28px; }
 
 .brand h1 { margin: 0; font-size: 17px; letter-spacing: -0.2px; }
 /* 좁은 화면에서 한글이 단어 중간에서 끊기지 않도록 */
