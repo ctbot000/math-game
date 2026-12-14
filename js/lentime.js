@@ -11,6 +11,9 @@
  *       지금 집에서 1 km 700 m − 850 m = 850 m, 3 km 150 m − 850 m = 2 km 300 m.
  *   5   (118쪽) 시계 — 시작 2시 47분 30초, 끝 4시 8분 12초 → 1시간 20분 42초. 아이는 맞혔다.
  *   8   (119쪽) 해가 뜬 시각 오전 6시 47분, 해가 진 시각 오후 7시 31분 → 낮의 길이 12시간 44분.
+ *   6-3 (131쪽) 1분에 20 m씩 2시간 30분 → 150분 × 20 m = 3000 m = 3 km.
+ *   6-4 (131쪽) 12 cm 양초가 30초에 5 mm씩 줄어듦, 오후 1시 20분에 불 → 9 cm가 되는 시각:
+ *       3 cm = 30 mm, 30 ÷ 5 = 6번, 30초 × 6 = 180초 = 3분 → 오후 1시 23분. 두 문제 모두 아이의 답은 비어 있다.
  *
  * 브라우저에서는 window.Lent, Node 에서는 module.exports 로 노출된다.
  */
@@ -25,8 +28,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // tape: 겹친 테이프, road: 되돌아온 길, clock: 시계로 잰 시간, day: 낮의 길이
-  var KINDS = ['tape', 'road', 'clock', 'day'];
+  // tape: 겹친 테이프, road: 되돌아온 길, clock: 시계로 잰 시간, day: 낮의 길이, walk: 걸은 거리, candle: 줄어드는 양초
+  var KINDS = ['tape', 'road', 'clock', 'day', 'walk', 'candle'];
 
   var NAMES = ['수지', '정우', '지우', '서아', '도하', '유나'];   // 받침 없는 이름 → 「수지는」, 「정우가」
   var COLORS = [['파란색', '빨간색'], ['노란색', '초록색'], ['빨간색', '파란색'], ['초록색', '노란색']];
@@ -109,6 +112,7 @@
 
   /** 단계마다 [칸 묶음] — 처음 틀린 묶음으로 진단한다 */
   function groups(q) {
+    if (isRate(q)) return rateGroups(q);
     if (q.kind === 'tape') return [['sCm', 'sMm'], ['aCm', 'aMm']];
     if (q.kind === 'road') return [['now'], ['aKm', 'aM']];
     if (q.kind === 'clock') return [['sh', 'sm', 'ss'], ['eh', 'em', 'es'], ['h', 'm', 's']];
@@ -132,6 +136,7 @@
 
   /** 각 묶음의 [진단, 값 배열] — 앞에 있을수록 먼저 본다 */
   function mistakeTable(q, gi) {
+    if (isRate(q)) return rateMistakes(q, gi);
     var t = [];
     if (q.kind === 'tape') {
       if (gi === 0) t.push(['noCarry', [Math.floor(q.a / 10) + Math.floor(q.b / 10), q.a % 10 + q.b % 10]]);
@@ -190,7 +195,10 @@
     rng = rng || Math.random;
     for (var tries = 0; tries < 5000; tries++) {
       var q;
-      if (kind === 'tape') {
+      if (kind === 'walk' || kind === 'candle') {
+        q = genRate(kind, rng);
+        if (!q) continue;
+      } else if (kind === 'tape') {
         var a = randInt(rng, 15, 39) * 10 + randInt(rng, 1, 9), b = randInt(rng, 12, 29) * 10 + randInt(rng, 1, 9);
         var o = randInt(rng, 3, 12) * 10 + randInt(rng, 1, 9);
         if ((a % 10) + (b % 10) < 10 && rng() < 0.7) continue;           // 대개 mm 끼리 받아올림
@@ -225,14 +233,166 @@
     tape: [makeTape(285, 179, 366, COLORS[0])],
     road: [makeRoad(3150, 1700, 850, '수지', PLACES[0])],
     clock: [makeClock(2 * 3600 + 47 * 60 + 30, 4 * 3600 + 8 * 60 + 12, '정우', TASKS[0])],
-    day: [makeDay(6 * 60 + 47, 19 * 60 + 31)]
+    day: [makeDay(6 * 60 + 47, 19 * 60 + 31)],
+    walk: [makeWalk(20, 2, 30)],
+    candle: [makeCandle(12, 9, 5, 30, 13 * 60 + 20)]
   };
 
   function worksheet(kind, i) { return SHEETS[kind][i || 0] || null; }
 
+  // ------------------------------------------------------------------ 일정한 빠르기 (walk·candle)
+
+  /** 걷기: 1분에 r m 씩, H시간 M분 동안 */
+  function makeWalk(r, H, M) {
+    var q = { kind: 'walk', r: r, H: H, M: M, min: H * 60 + M };
+    q.d = r * q.min;
+    q.ans = q.d;
+    q.answer = { min: q.min, d: q.d, aKm: Math.floor(q.d / 1000), aM: q.d % 1000 };
+    return q;
+  }
+
+  /** 양초: 길이 L cm, t초에 p mm 씩 줄어든다. 오후 start(분)에 불을 붙여 T cm 가 되는 시각 */
+  function makeCandle(L, T, p, t, start) {
+    var q = { kind: 'candle', L: L, T: T, p: p, t: t, start: start, burn: (L - T) * 10 };
+    q.n = q.burn / p;
+    q.secs = q.n * q.t;
+    q.tm = q.secs / 60;
+    q.end = start + q.tm;
+    q.ans = q.tm;
+    q.answer = { mm: q.burn, n: q.n, tm: q.tm, h: Math.floor(q.end / 60) - 12, m: q.end % 60 };
+    return q;
+  }
+
+  function isRate(q) { return q.kind === 'walk' || q.kind === 'candle'; }
+
+  function rateGroups(q) {
+    return q.kind === 'walk' ? [['min'], ['d'], ['aKm', 'aM']] : [['mm'], ['n'], ['tm'], ['h', 'm']];
+  }
+
+  function rateMistakes(q, gi) {
+    var t = [];
+    if (q.kind === 'walk') {
+      var hund = q.H * 100 + q.M;
+      if (gi === 0) t.push(['hundred', [hund]], ['noMin', [q.H * 60]], ['addHM', [q.H + q.M]]);
+      else if (gi === 1) t.push(['hundred', [q.r * hund]], ['noMin', [q.r * q.H * 60]]);
+      else t.push(['km100', [Math.floor(q.d / 100), q.d % 100]], ['noKm', [0, q.d]]);
+    } else {
+      var h0 = Math.floor(q.start / 60) - 12, m0 = q.start % 60;
+      if (gi === 0) t.push(['noMm', [q.L - q.T]], ['mm100', [(q.L - q.T) * 100]]);
+      else if (gi === 1) {
+        if ((q.L * 10) % q.p === 0) t.push(['whole', [q.L * 10 / q.p]]);
+        if ((q.T * 10) % q.p === 0) t.push(['target', [q.T * 10 / q.p]]);
+        t.push(['times', [q.burn * q.p]]);
+      } else if (gi === 2) t.push(['secs', [q.secs]], ['countOnly', [q.n]]);
+      else if (m0 + q.tm >= 60) t.push(['noCarry', [h0, m0 + q.tm]]);
+    }
+    return t;
+  }
+
+  var RATES = [15, 20, 25, 30, 40, 45, 50, 60, 70, 75, 80];
+
+  function genRate(kind, rng) {
+    if (kind === 'walk') {
+      var q = makeWalk(pick(rng, RATES), randInt(rng, 1, 3), pick(rng, [10, 15, 20, 30, 40, 45, 50]));
+      return q.d <= 9999 && q.d >= 1000 ? q : null;
+    }
+    var L = randInt(rng, 10, 30), T = L - randInt(rng, 1, 6), p = pick(rng, [2, 4, 5]), t = pick(rng, [10, 15, 20, 30, 40]);
+    var start = randInt(rng, 13, 20) * 60 + randInt(rng, 0, 59);
+    if (T < 3 || ((L - T) * 10) % p) return null;
+    var c = makeCandle(L, T, p, t, start);
+    if (c.secs % 60 || c.tm < 2 || c.tm > 90 || c.answer.h < 1 || c.answer.h > 11) return null;
+    return c;
+  }
+
+  function rateQuestion(q) {
+    if (q.kind === 'walk') {
+      return '일정한 빠르기로 1분 동안에 ' + q.r + ' m를 걷는다면 ' + q.H + '시간 ' + q.M + '분 동안에는 몇 km' +
+        (q.d % 1000 ? ' 몇 m' : '') + '를 걸을 수 있을까요?';
+    }
+    return '길이가 ' + q.L + ' cm인 어느 양초에 불을 붙이면 일정한 빠르기로 ' + q.t + '초에 ' + q.p + ' mm씩 길이가 줄어든다고 합니다. ' +
+      ampm(q.start) + '에 이 양초에 불을 붙였다면 양초의 길이가 ' + q.T + ' cm가 되는 시각은 몇 시 몇 분일까요?';
+  }
+
+  function rateLines(q) {
+    if (q.kind === 'walk') {
+      return [
+        ['걸은 시간: ' + q.H + '시간 ' + q.M + '분 = ', { input: 'min', unit: '분' }],
+        ['걸은 거리: ', { input: 'd', unit: 'm' }],
+        ['km로 나타내면: ', { input: 'aKm', unit: 'km' }, ' ', { input: 'aM', unit: 'm', optional: q.d % 1000 === 0 }]
+      ];
+    }
+    return [
+      ['줄어든 길이: ' + q.L + ' cm − ' + q.T + ' cm = ', { input: 'mm', unit: 'mm' }],
+      [q.p + ' mm씩 줄어든 횟수: ', { input: 'n', unit: '번' }],
+      ['걸린 시간: ', { input: 'tm', unit: '분' }],
+      [q.T + ' cm가 되는 시각: 오후 ', { input: 'h', unit: '시' }, ' ', { input: 'm', unit: '분' }]
+    ];
+  }
+
+  function rateAnswer(q) { return q.kind === 'walk' ? kmm(q.d) : ampm(q.end); }
+
+  function rateSolution(q) {
+    if (q.kind === 'walk') {
+      return [
+        q.H + '시간 ' + q.M + '분 = 60분 × ' + q.H + ' + ' + q.M + '분 = ' + q.min + '분',
+        '1분에 ' + q.r + ' m씩 ' + q.min + '분 동안: ' + q.r + ' m × ' + q.min + ' = ' + q.d + ' m',
+        q.d + ' m = ' + kmm(q.d) + ' (1000 m = 1 km)'
+      ];
+    }
+    return [
+      q.L + ' cm − ' + q.T + ' cm = ' + (q.L - q.T) + ' cm = ' + q.burn + ' mm',
+      q.burn + ' mm ÷ ' + q.p + ' mm = ' + q.n + '번',
+      q.t + '초 × ' + q.n + ' = ' + q.secs + '초 = ' + q.tm + '분 (60초 = 1분)',
+      ampm(q.start) + ' + ' + q.tm + '분 = ' + ampm(q.end)
+    ];
+  }
+
+  function rateHint(q) {
+    if (q.kind === 'walk') return '걸은 시간을 분으로 바꾸고(1시간 = 60분), 1분에 걷는 거리를 곱해요. 1000 m = 1 km.';
+    return '줄어든 길이를 mm로 바꾸고(1 cm = 10 mm), ' + q.p + ' mm씩 몇 번 줄었는지 세요. 한 번에 ' + q.t + '초예요.';
+  }
+
+  function rateTip(q, res) {
+    switch (res.mistake) {
+      case 'hundred': return '1시간은 60분이에요. 100분이 아니에요. ' + q.H + '시간 ' + q.M + '분 = ' + q.min + '분.';
+      case 'noMin': return q.H + '시간만 분으로 바꿨어요. ' + q.M + '분도 더해요.';
+      case 'addHM': return '시간과 분을 그냥 더하면 안 돼요. ' + q.H + '시간 = ' + (q.H * 60) + '분으로 바꿔서 더해요.';
+      case 'km100': return '1 km = 1000 m예요. 100 m가 아니에요.';
+      case 'noKm': return q.d + ' m에서 1000 m씩 묶어 km로 나타내요.';
+      case 'noMm': return 'cm로 쓴 수예요. 줄어드는 빠르기가 mm이니 ' + (q.L - q.T) + ' cm = ' + q.burn + ' mm로 바꿔요.';
+      case 'mm100': return '1 cm는 10 mm예요. 100 mm가 아니에요.';
+      case 'whole': return '양초 전체를 태운 횟수예요. ' + q.T + ' cm가 남을 때까지 줄어든 ' + q.burn + ' mm만 나눠요.';
+      case 'target': return q.T + ' cm는 남은 길이예요. 줄어든 길이 ' + q.burn + ' mm를 나눠요.';
+      case 'times': return '줄어든 길이를 ' + q.p + ' mm로 나눠야 몇 번 줄었는지 알아요.';
+      case 'secs': return '초로 구했어요. ' + q.secs + '초 = ' + q.tm + '분이에요. 60초 = 1분.';
+      case 'countOnly': return '줄어든 횟수예요. 한 번에 ' + q.t + '초씩이니 ' + q.t + '초 × ' + q.n + '로 구해요.';
+      case 'noCarry': return '분끼리 더해 60분이 넘으면 1시간으로 올려요.';
+      default:
+        if (q.kind === 'walk') return ['1시간 = 60분이에요.', q.r + ' m × ' + q.min + '을 다시 계산해 보세요.', '1000 m = 1 km예요.'][res.step || 0];
+        return ['1 cm = 10 mm예요.', q.burn + ' mm ÷ ' + q.p + ' mm를 다시 계산해 보세요.', q.t + '초씩 ' + q.n + '번 — 60초 = 1분.',
+          ampm(q.start) + '에 ' + q.tm + '분을 더해요.'][res.step || 0];
+    }
+  }
+
+  function rateFigure(q, reveal) {
+    if (q.kind === 'walk') return '';
+    var k = 150 / q.L, top = 20 + (q.L - q.T) * k, base = 170;
+    return '<svg class="fig lt" viewBox="0 0 220 196" style="max-width:240px" role="img" aria-label="타고 있는 양초">' +
+      '<path class="lt-flame" d="M80 ' + (top - 2) + 'c-8-10 0-20 0-26c0 6 8 16 0 26z"/>' +
+      '<rect class="lt-wax" x="64" y="' + top.toFixed(1) + '" width="32" height="' + (base - top).toFixed(1) + '"/>' +
+      '<rect class="lt-gone" x="64" y="20" width="32" height="' + (top - 20).toFixed(1) + '"/>' +
+      '<path class="lt-dim" d="M110 20v' + (base - 20) + 'M105 20h10M105 ' + base + 'h10"/>' +
+      '<text class="lt-lab" x="120" y="' + ((20 + base) / 2 + 4) + '">처음 ' + q.L + ' cm</text>' +
+      '<path class="lt-dim" d="M40 ' + top.toFixed(1) + 'h20M40 ' + base + 'h20M50 ' + top.toFixed(1) + 'V' + base + '"/>' +
+      '<text class="lt-lab is-total" x="46" y="' + ((top + base) / 2 + 4).toFixed(1) + '" text-anchor="end">' + q.T + ' cm</text>' +
+      '<text class="lt-lab" x="120" y="' + (20 + (top - 20) / 2 + 4).toFixed(1) + '">' + (reveal ? q.burn + ' mm 줄어듦' : '줄어든 길이') + '</text>' +
+      '<text class="lt-lab" x="110" y="190" text-anchor="middle">' + q.t + '초에 ' + q.p + ' mm씩' + (reveal ? ' · ' + rateAnswer(q) : '') + '</text></svg>';
+  }
+
   // ------------------------------------------------------------------ 글
 
   function questionText(q) {
+    if (isRate(q)) return rateQuestion(q);
     if (q.kind === 'tape') {
       return '길이가 ' + cmmm(q.a) + '인 ' + q.colors[0] + ' 테이프와 ' + cmmm(q.b) + '인 ' + q.colors[1] +
         ' 테이프를 겹치게 한 줄로 길게 이어 붙였더니 전체 길이가 ' + cmmm(q.t) + '였습니다. 겹친 부분의 길이는 몇 cm 몇 mm일까요?';
@@ -250,12 +410,14 @@
   }
 
   function prompt(q) {
+    if (isRate(q)) return '빈칸을 차례로 채워 보세요';
     return q.kind === 'clock' ? '시계를 읽고 빈칸을 차례로 채워 보세요' : '빈칸을 차례로 채워 보세요';
   }
 
   function guided() { return true; }
 
   function lines(q) {
+    if (isRate(q)) return rateLines(q);
     // 뒤 줄이 앞 칸의 답을 드러내지 않게 쓴다
     if (q.kind === 'tape') {
       return [
@@ -284,6 +446,7 @@
   }
 
   function answerText(q) {
+    if (isRate(q)) return rateAnswer(q);
     if (q.kind === 'tape') return cmmm(q.ans);
     if (q.kind === 'road') return kmm(q.ans);
     if (q.kind === 'clock') return hms(q.ans);
@@ -291,6 +454,7 @@
   }
 
   function solutionLines(q) {
+    if (isRate(q)) return rateSolution(q);
     if (q.kind === 'tape') {
       return [
         '두 테이프를 그냥 이으면 ' + cmmm(q.a) + ' + ' + cmmm(q.b) + ' = ' + cmmm(q.sum) +
@@ -320,6 +484,7 @@
   }
 
   function hint(q) {
+    if (isRate(q)) return rateHint(q);
     if (q.kind === 'tape') return '두 테이프를 겹치지 않고 이은 길이에서 전체 길이를 빼면 겹친 부분이에요. 10 mm = 1 cm.';
     if (q.kind === 'road') return '되돌아온 만큼 집 쪽으로 왔어요. 지금 집에서 얼마나 떨어져 있는지 먼저 구해요. 1 km = 1000 m.';
     if (q.kind === 'clock') return '짧은바늘은 시, 긴바늘은 분, 가장 가는 바늘은 초. 끝낸 시각에서 시작한 시각을 빼요.';
@@ -332,7 +497,7 @@
     var s = String(text == null ? '' : text)
       .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
       .replace(/[\s,]+/g, '')
-      .replace(/(cm|mm|km|m|시간|시|분|초)$/i, '');
+      .replace(/(cm|mm|km|m|시간|시|분|초|번)$/i, '');
     if (!s) return { error: 'empty' };
     if (!/^\d{1,4}$/.test(s)) return { error: 'format' };
     return { value: Number(s) };
@@ -365,6 +530,7 @@
   }
 
   function tip(q, value, res) {
+    if (isRate(q)) return rateTip(q, res);
     switch (res.mistake) {
       case 'noCarry': return 'mm끼리 더해 10 mm가 넘으면 1 cm로 올려요. ' + ((q.a % 10) + (q.b % 10)) + ' mm = 1 cm' + (q.sum % 10 ? ' ' + (q.sum % 10) + ' mm' : '') + '.';
       case 'sumAns': return '두 테이프를 이은 길이예요. 여기서 전체 길이 ' + cmmm(q.t) + '를 빼야 겹친 부분이에요.';
@@ -422,6 +588,7 @@
   }
 
   function figure(q, reveal) {
+    if (isRate(q)) return rateFigure(q, reveal);
     if (q.kind === 'clock') {
       return '<svg class="fig lt" viewBox="0 0 320 160" style="max-width:340px" role="img" aria-label="시작한 시각과 끝낸 시각의 시계">' +
         clockSvg(q.s, '시작한 시각', 0) + clockSvg(q.e, '끝낸 시각', 180) + '</svg>';

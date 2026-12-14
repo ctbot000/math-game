@@ -12,11 +12,13 @@
     { id: 'road', label: '되돌아온 길', hint: '1-4 지금 1 km 700 m − 850 m = 850 m, 3 km 150 m − 850 m = 2 km 300 m' },
     { id: 'clock', label: '시계로 잰 시간', hint: '5 4시 8분 12초 − 2시 47분 30초 = 1시간 20분 42초' },
     { id: 'day', label: '낮의 길이', hint: '8 오후 7시 31분 = 19시 31분, 19시 31분 − 6시 47분 = 12시간 44분' },
+    { id: 'walk', label: '걸은 거리', hint: '6-3 2시간 30분 = 150분, 20 m × 150 = 3000 m = 3 km' },
+    { id: 'candle', label: '줄어드는 양초', hint: '6-4 3 cm = 30 mm, 30 ÷ 5 = 6번, 30초 × 6 = 3분 → 오후 1시 23분' },
     { id: 'mix', label: '혼합', hint: '모든 문제 무작위 — 실전 연습' }
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { tape: 12, road: 14, clock: 16, day: 12 };
+  var POINTS = { tape: 12, road: 14, clock: 16, day: 12, walk: 12, candle: 18 };
 
   var state = {
     mode: 'practice',

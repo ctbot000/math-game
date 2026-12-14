@@ -107,3 +107,6 @@
 
 .field .eq-line.is-step input { width: 2.5em; padding: 7px 1px; }
 .eq-line.is-step { gap: 4px 3px; }
+.lt-wax { fill: #fde68a; stroke: #d97706; stroke-width: 1.5; }
+.lt-gone { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.lt-flame { fill: #f97316; }

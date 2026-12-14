@@ -47,12 +47,27 @@
     'noPm,noPm,noBorrow,borrow100', '8 진단');
   eq(withAns(tape, { sCm: 1, aCm: 1 }).step, 0, '처음 틀린 묶음으로 진단');
 
+  // ---- 학습지 6-3·6-4 (일정한 빠르기) --------------------------------------
+  var walk = S.worksheet('walk'), candle = S.worksheet('candle');
+  eq(S.answerText(walk) + ' / ' + S.answerText(candle), '3 km / 오후 1시 23분', '6-3·6-4 답');
+  eq(JSON.stringify(walk.answer) + JSON.stringify(candle.answer), '{"min":150,"d":3000,"aKm":3,"aM":0}{"mm":30,"n":6,"tm":3,"h":1,"m":23}', '6-3·6-4 빈칸');
+  eq(S.questionText(walk), '일정한 빠르기로 1분 동안에 20 m를 걷는다면 2시간 30분 동안에는 몇 km를 걸을 수 있을까요?', '6-3 문장');
+  eq(S.questionText(candle), '길이가 12 cm인 어느 양초에 불을 붙이면 일정한 빠르기로 30초에 5 mm씩 길이가 줄어든다고 합니다. ' +
+    '오후 1시 20분에 이 양초에 불을 붙였다면 양초의 길이가 9 cm가 되는 시각은 몇 시 몇 분일까요?', '6-4 문장');
+  eq([mis(walk, { min: 230 }), mis(walk, { min: 120 }), mis(walk, { min: 32 }), mis(walk, { d: 4600 }), mis(walk, { aKm: 30, aM: 0 }), mis(walk, { aKm: 0, aM: 3000 })].join(),
+    'hundred,noMin,addHM,hundred,km100,noKm', '6-3 진단');
+  eq([mis(candle, { mm: 3 }), mis(candle, { mm: 300 }), mis(candle, { n: 24 }), mis(candle, { n: 18 }), mis(candle, { n: 150 }), mis(candle, { tm: 180 }), mis(candle, { tm: 6 })].join(),
+    'noMm,mm100,whole,target,times,secs,countOnly', '6-4 진단');
+  eq(withAns(walk, { aM: 0 }).correct, true, '6-3 m 칸은 비워도 0');
+
   // ---- 무작위 문제 -------------------------------------------------------
   var TIPS = {
     tape: ['calc', 'noCarry', 'sumAns', 'noBorrow', 'borrow100'],
     road: ['calc', 'nowAdd', 'nowGo', 'nowBack', 'nowAns', 'noBack', 'subBoth', 'addAll'],
     clock: ['calc', 'hourNext', 'swap', 'noBorrow', 'borrow100'],
-    day: ['calc', 'noPm', 'noPmAbs', 'noBorrow', 'borrow100']
+    day: ['calc', 'noPm', 'noPmAbs', 'noBorrow', 'borrow100'],
+    walk: ['calc', 'hundred', 'noMin', 'addHM', 'km100', 'noKm'],
+    candle: ['calc', 'noMm', 'mm100', 'whole', 'target', 'times', 'secs', 'countOnly', 'noCarry']
   };
   var rng = S.mulberry32(2026);
   all(3000, '모든 종류: 정답은 정답, 수와 글이 맞음', function (i) {
@@ -64,15 +79,16 @@
     if (!(q.ans > 0)) return k + ' 답 ' + q.ans;
     if (S.inputKeys(q).some(function (x) { return !(q.answer[x] >= 0 && q.answer[x] <= 9999); })) return k + ' 칸 값';
     var txt = S.questionText(q) + S.solutionLines(q).join() + S.hint(q) + S.figure(q, true) + S.figure(q, false) +
-      JSON.stringify(S.lines(q)) + TIPS[k].map(function (m) { return S.tip(q, {}, { mistake: m, step: 1 }) + S.tip(q, {}, { mistake: m, step: 0 }); }).join();
+      JSON.stringify(S.lines(q)) + TIPS[k].map(function (m) { return [0, 1, 2, 3].map(function (st) { return S.tip(q, {}, { mistake: m, step: st }); }).join(); }).join();
     if (/undefined|NaN|null|Infinity/.test(txt)) return k + ' 글';
     if (k === 'clock' && q.e >= 12 * 3600) return 'clock 12시 넘음';
     if (k === 'day' && !(q.rise < 12 * 60 && q.set >= 12 * 60)) return 'day 오전·오후';
+    if (k === 'candle' && !(q.answer.h >= 1 && q.answer.h <= 11 && q.secs % 60 === 0)) return 'candle 시각';
     return null;
   });
 
   // ---- 입력 -------------------------------------------------------------
-  eq(['46', ' ８mm ', '2km', '12시간', '850 m'].map(function (t) { return S.parseNum(t).value; }).join(','), '46,8,2,12,850', '숫자 읽기');
+  eq(['46', ' ８mm ', '2km', '12시간', '850 m', '6번'].map(function (t) { return S.parseNum(t).value; }).join(','), '46,8,2,12,850,6', '숫자 읽기');
   eq(S.parseNum('').error + ':' + S.parseNum('사').error, 'empty:format', '빈칸·글자');
 
   global.LENTIME_TEST_RESULTS = results;
