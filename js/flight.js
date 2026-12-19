@@ -13,6 +13,10 @@
  *   5-4        서울 4월 5일 오전 7시 19분 = 몬트리올 4월 4일 오후 6시 19분 → 13시간 차이.
  *              몬트리올 7월 17일 오후 1시 25분 40초 → 서울 7월 18일 오전 2시 25분 40초.
  *
+ * 「시차」(시차를 알려 주고 시각 구하기)와 「시차 구하기」(시차를 먼저 알아내고 시각 구하기) 사이를 잇는 두 단계:
+ *   같은 날 시차    서울 8월 3일 오후 6시 10분 = 런던 8월 3일 오전 10시 10분 → 18시 10분 − 10시 10분 = 8시간 (5-2 를 거꾸로).
+ *   밤을 넘긴 시차  5-4 의 앞 절반만 — 몬트리올 오후 6시 19분 → 밤 12시 5시간 41분, → 서울 오전 7시 19분 7시간 19분, 합 13시간.
+ *
  * 시각은 하루 0시부터의 초. 브라우저에서는 window.Flight, Node 에서는 module.exports 로 노출된다.
  */
 (function (root, factory) {
@@ -26,8 +30,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // span: 밤을 넘긴 시간, arrive: 도착 요일과 시각, zone: 시차, zone2: 시차 구하기
-  var KINDS = ['span', 'arrive', 'zone', 'zone2'];
+  // span: 밤을 넘긴 시간, arrive: 도착 요일과 시각, zone: 시차, gap: 같은 날 시차, gap2: 밤을 넘긴 시차, zone2: 시차 구하기
+  var KINDS = ['span', 'arrive', 'zone', 'gap', 'gap2', 'zone2'];
 
   var DAY = 86400, HOUR = 3600, HALF = 43200;
   var DAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
@@ -35,6 +39,8 @@
   var PLACES = ['싱가포르', '자카르타', '방콕', '하노이', '시드니', '두바이', '발리'];
   // 서울이 몇 시간 빠른지 (여름 기준)
   var CITIES = [['런던', 8], ['파리', 7], ['로마', 7], ['모스크바', 6], ['두바이', 5], ['방콕', 2], ['뉴욕', 13], ['몬트리올', 13], ['밴쿠버', 16]];
+  // 두 시각으로 시차를 알아내는 문제는 5시간 넘게 차이 나는 도시만
+  var FAR = CITIES.filter(function (x) { return x[1] >= 5; });
 
   // ------------------------------------------------------------------ 난수
 
@@ -136,10 +142,32 @@
     return q;
   }
 
+  /** 같은 날 시차: 서울이 ref 일 때 city 는 같은 날 ref − diff. 24시간제로 바꿔 빼면 시차 */
+  function makeGap(city, diff, ref, cityFirst) {
+    var q = { kind: 'gap', city: city, diff: diff, ref: ref, cityFirst: !!cityFirst };
+    q.refCity = shift(ref.mo, ref.d, ref.t, -diff * HOUR);
+    q.answer = { sH: Math.floor(ref.t / HOUR), cH: Math.floor(q.refCity.t / HOUR), diff: diff };
+    return q;
+  }
+
+  /**
+   * 밤을 넘긴 시차: city 는 하루 전 오후 s, 서울은 오전 e. 밤을 넘긴 시간(span)처럼 밤 12시로 나누어 더한다 —
+   * s, e, a 를 span 과 같은 뜻으로 두어 앞 두 줄의 진단과 도움말을 함께 쓴다.
+   */
+  function makeGap2(city, diff, ref, cityFirst) {
+    var q = { kind: 'gap2', city: city, diff: diff, ref: ref, cityFirst: !!cityFirst };
+    q.refCity = shift(ref.mo, ref.d, ref.t, -diff * HOUR);
+    q.s = q.refCity.t; q.e = ref.t; q.a = DAY - q.s;
+    q.answer = { aH: hms(q.a)[0], aM: hms(q.a)[1], bH: hms(q.e)[0], bM: hms(q.e)[1], diff: diff };
+    return q;
+  }
+
   /** 단계마다 [칸 묶음] — 처음 틀린 묶음으로 진단한다 */
   function groups(q) {
     if (q.kind === 'span') return [['aH', 'aM'], ['bH', 'bM'], ['h', 'm']];
     if (q.kind === 'arrive') return [['aH', 'aM'], ['bH', 'bM'], ['dc', 'ap', 'h', 'm']];
+    if (q.kind === 'gap') return [['sH'], ['cH'], ['diff']];
+    if (q.kind === 'gap2') return [['aH', 'aM'], ['bH', 'bM'], ['diff']];
     if (q.kind === 'zone') return [['h24'], ['mo', 'd', 'ap', 'h', 'm', 's']];
     return [['diff'], ['mo', 'd', 'ap', 'h', 'm', 's']];
   }
@@ -152,19 +180,27 @@
   /** 각 묶음의 [진단, 값 배열] — 앞에 있을수록 먼저 본다 */
   function mistakeTable(q, gi) {
     var t = [];
-    if (q.kind === 'span' || q.kind === 'arrive') {
+    if (q.kind === 'gap') {
+      // 서울·도시 시각을 24시간제로, 그다음 시차
+      var v = gi === 0 ? q.ref.t : q.refCity.t;
+      if (gi < 2) t.push(isPm(v) ? ['to24', [h12(v)]] : ['am12', [Math.floor(v / HOUR) + 12]]);
+      else if (isPm(q.ref.t) !== isPm(q.refCity.t)) t.push(['diffNoPm', [Math.abs(h12(q.ref.t) - h12(q.refCity.t))]]);
+    } else if (q.kind === 'span' || q.kind === 'arrive' || q.kind === 'gap2') {
       var S = hm(q.s);
       if (gi === 0) {
         t.push(['noPm', hm(DAY - (q.s - HALF))]);
         if (S[1]) t.push(['keepHour', [24 - S[0], 60 - S[1]]], ['noBorrow', [24 - S[0], S[1]]], ['borrow100', [23 - S[0], 100 - S[1]]]);
+      } else if (gi === 1 && q.kind !== 'arrive') {
+        t.push(['addTwelve', hm(q.e + HALF)]);
+      } else if (q.kind === 'gap2') {
+        var A2 = hm(q.a), B2 = hm(q.e);
+        if (A2[1] + B2[1] >= 60) t.push(['noCarry', [A2[0] + B2[0]]]);
+        t.push(['diffRev', [24 - q.diff]], ['diffNoPm', [Math.abs(h12(q.e) - h12(q.s))]]);
       } else if (q.kind === 'span') {
-        if (gi === 1) t.push(['addTwelve', hm(q.e + HALF)]);
-        else {
-          var A = hm(q.a), B = hm(q.e);
-          if (A[1] + B[1] >= 60) t.push(['noCarry', [A[0] + B[0], A[1] + B[1]]]);
-          var s12 = q.s - HALF;
-          t.push(['subtract', hm(Math.abs(s12 - q.e))], ['noPm', hm(DAY - s12 + q.e)]);
-        }
+        var A = hm(q.a), B = hm(q.e);
+        if (A[1] + B[1] >= 60) t.push(['noCarry', [A[0] + B[0], A[1] + B[1]]]);
+        var s12 = q.s - HALF;
+        t.push(['subtract', hm(Math.abs(s12 - q.e))], ['noPm', hm(DAY - s12 + q.e)]);
       } else if (gi === 1) {
         t.push(['lenOnly', hm(q.len)], ['addBoth', hm(q.len + q.a)]);
       } else {
@@ -226,8 +262,20 @@
         q = makeZone(c[0], c[1], randInt(rng, 1, 12), randInt(rng, 2, 27), t, toCity);
         if (!plain(t) || !plain(q.r.t)) continue;
         if (q.r.d === q.d && rng() < 0.8) continue;          // 대개 날짜가 바뀐다
+      } else if (kind === 'gap') {
+        var c3 = pick(rng, FAR);
+        var st = randInt(rng, c3[1] + 1, 23) * HOUR + (rng() < 0.3 ? 0 : randInt(rng, 1, 59) * 60);
+        q = makeGap(c3[0], c3[1], { mo: randInt(rng, 1, 12), d: randInt(rng, 1, 28), t: st }, rng() < 0.35);
+        if (!plain(q.ref.t) || !plain(q.refCity.t)) continue;
+        if (isPm(q.ref.t) === isPm(q.refCity.t) && rng() < 0.7) continue;   // 대개 오전·오후가 다르다
+      } else if (kind === 'gap2') {
+        // 도시는 하루 전 오후, 서울은 오전 — 5-4 처럼
+        var c4 = pick(rng, FAR);
+        var et = randInt(rng, 1, 11) * HOUR + randInt(rng, 1, 59) * 60;
+        q = makeGap2(c4[0], c4[1], { mo: randInt(rng, 1, 12), d: randInt(rng, 2, 28), t: et }, rng() < 0.35);
+        if (q.refCity.d === q.ref.d || q.s <= 13 * HOUR) continue;
       } else {
-        var c2 = pick(rng, CITIES.filter(function (x) { return x[1] >= 5; }));
+        var c2 = pick(rng, FAR);
         var ref = { mo: randInt(rng, 1, 12), d: randInt(rng, 2, 27), t: randInt(rng, 1, c2[1] - 1) * HOUR + randInt(rng, 1, 59) * 60 };
         var at = randInt(rng, 1, 23) * HOUR + randInt(rng, 0, 59) * 60 + randInt(rng, 1, 59);
         q = makeZone2(c2[0], c2[1], ref, { mo: randInt(rng, 1, 12), d: randInt(rng, 2, 27), t: at });
@@ -245,6 +293,9 @@
       makeSpan(6, 20 * HOUR + 55 * 60, 3 * HOUR + 50 * 60, '연지 아버지', '자카르타')],
     arrive: [makeArrive(5, 22 * HOUR, 9 * HOUR + 30 * 60, '두바이')],
     zone: [makeZone('런던', 8, 8, 3, 6 * HOUR + 10 * 60 + 55, true)],
+    // 5-2 의 런던 8시간을 거꾸로, 5-4 의 앞 절반
+    gap: [makeGap('런던', 8, { mo: 8, d: 3, t: 18 * HOUR + 10 * 60 })],
+    gap2: [makeGap2('몬트리올', 13, { mo: 4, d: 5, t: 7 * HOUR + 19 * 60 })],
     zone2: [makeZone2('몬트리올', 13, { mo: 4, d: 5, t: 7 * HOUR + 19 * 60 }, { mo: 7, d: 17, t: 13 * HOUR + 25 * 60 + 40 })]
   };
 
@@ -261,6 +312,12 @@
       return '인천 공항에서 ' + q.place + '까지는 비행기로 ' + josa(dur(q.len), '이', '가') + ' 걸립니다. ' + DAYS[q.day] + ' ' + clock(q.s) +
         '에 인천 공항을 출발한 비행기가 ' + q.place + '에 도착하는 요일과 시각을 한국 시각으로 구해 보세요.';
     }
+    if (q.kind === 'gap' || q.kind === 'gap2') {
+      var A = ['서울', q.ref], B = [q.city, q.refCity];
+      if (q.cityFirst) { var x = A; A = B; B = x; }
+      return josa(A[0], '이', '가') + ' ' + date(A[1].mo, A[1].d) + ' ' + clock(A[1].t) + '일 때 ' + josa(B[0], '은', '는') + ' ' +
+        date(B[1].mo, B[1].d) + ' ' + clock(B[1].t) + '입니다. 서울은 ' + q.city + '보다 몇 시간 빠를까요?';
+    }
     var head = '서울은 ' + q.city + '보다 ' + q.diff + '시간 빠릅니다. ';
     if (q.kind === 'zone') {
       var from = q.toCity ? '서울' : q.city, to = q.toCity ? q.city : '서울';
@@ -273,8 +330,9 @@
   }
 
   function prompt(q) {
-    if (q.kind === 'span') return '밤 12시(24시)를 기준으로 나누어 빈칸을 채워 보세요';
+    if (q.kind === 'span' || q.kind === 'gap2') return '밤 12시(24시)를 기준으로 나누어 빈칸을 채워 보세요';
     if (q.kind === 'arrive') return '밤 12시(24시)까지와 그 뒤로 나누어 빈칸을 채워 보세요';
+    if (q.kind === 'gap') return '두 시각을 24시간제로 바꾸어 빈칸을 채워 보세요';
     return '빈칸을 채우고 오전·오후를 골라 보세요';
   }
 
@@ -298,6 +356,22 @@
         ['도착: ', { input: 'dc', choices: q.days, label: '요일' }, AP, U('h', '시'), U('m', '분')]
       ];
     }
+    if (q.kind === 'gap') {
+      // 분은 두 도시가 같으니 칸 뒤에 그대로 쓴다
+      var to24 = function (name, v, key) {
+        var row = [name + ' ' + clock(v) + ' = ', U(key, '시', name + ' 24시간제 시')];
+        if (hms(v)[1]) row.push(hms(v)[1] + '분');
+        return row;
+      };
+      return [to24('서울', q.ref.t, 'sH'), to24(q.city, q.refCity.t, 'cH'), ['서울이 ' + q.city + '보다 빠른 시간: ', U('diff', '시간')]];
+    }
+    if (q.kind === 'gap2') {
+      return [
+        [q.city + ' ' + clock(q.s) + ' → 밤 12시: ', U('aH', '시간'), U('aM', '분')],
+        ['밤 12시 → 서울 ' + clock(q.e) + ': ', U('bH', '시간'), U('bM', '분')],
+        ['서울이 ' + q.city + '보다 빠른 시간: ', U('diff', '시간')]
+      ];
+    }
     var to = q.kind === 'zone' && q.toCity ? q.city : '서울';
     var first = q.kind === 'zone'
       ? [to + ' 시각을 24시간제로: ', U('h24', '시', '24시간제 시')]
@@ -308,10 +382,22 @@
   function answerText(q) {
     if (q.kind === 'span') return dur(q.ans);
     if (q.kind === 'arrive') return q.days[1] + ' ' + clock(q.t);
+    if (q.kind === 'gap' || q.kind === 'gap2') return q.diff + '시간';
     return date(q.r.mo, q.r.d) + ' ' + clock(q.r.t);
   }
 
   function solutionLines(q) {
+    if (q.kind === 'gap') {
+      var s = q.ref.t, c = q.refCity.t;
+      return ['서울 ' + clock(s) + ' = ' + clock24(s) + ', ' + q.city + ' ' + clock(c) + ' = ' + clock24(c) + (isPm(s) !== isPm(c) ? ' — 오후만 12를 더해요' : ''),
+        '날짜가 같으니 바로 빼요: ' + clock24(s) + ' − ' + clock24(c) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요'];
+    }
+    if (q.kind === 'gap2') {
+      return [q.city + ' ' + clock(q.s) + ' = ' + clock24(q.s) + ', 밤 12시 = 24시 → 24시 − ' + clock24(q.s) + ' = ' + dur(q.a),
+        '밤 12시부터 서울 ' + clock(q.e) + '까지 ' + dur(q.e),
+        dur(q.a) + ' + ' + dur(q.e) + ' = ' + q.diff + '시간' + (hm(q.a)[1] + hm(q.e)[1] >= 60 ? ' (60분 = 1시간으로 올려요)' : '') +
+          ' → 서울이 ' + q.diff + '시간 빨라요'];
+    }
     if (q.kind === 'span' || q.kind === 'arrive') {
       var out = [clock(q.s) + ' = ' + clock24(q.s) + ', 밤 12시 = 24시 → 24시 − ' + clock24(q.s) + ' = ' + dur(q.a)];
       if (q.kind === 'span') {
@@ -343,8 +429,10 @@
   function hint(q) {
     if (q.kind === 'span') return '오후 시각에 12를 더해 24시간제로 바꾸고, 밤 12시(24시)까지와 그 뒤로 나누어 더해요.';
     if (q.kind === 'arrive') return '출발해서 밤 12시까지 몇 시간인지 먼저 구해요. 남은 비행 시간은 다음 날 0시부터 세요.';
+    if (q.kind === 'gap') return '오후 시각은 12를 더해 24시간제로 바꿔요. 날짜가 같으니 서울 시각에서 ' + q.city + ' 시각을 빼요. 분은 똑같아요.';
+    if (q.kind === 'gap2') return '날짜가 하루 달라요. ' + q.city + ' 시각에서 밤 12시까지, 밤 12시에서 서울 시각까지 나누어 더해요.';
     if (q.kind === 'zone') {
-      return (q.toCity ? '서울이 빠르니 ' + q.city + '는 ' + q.diff + '시간 빼요.' : '서울이 빠르니 ' + q.diff + '시간 더해요.') +
+      return (q.toCity ? '서울이 빠르니 ' + josa(q.city, '은', '는') + ' ' + q.diff + '시간 빼요.' : '서울이 빠르니 ' + q.diff + '시간 더해요.') +
         ' 0시를 지나 거꾸로 가면 하루 전, 24시를 넘으면 하루 뒤예요.';
     }
     return '먼저 두 시각이 몇 시간 차이인지 구해요. 날짜가 하루 다르니 밤 12시를 기준으로 나누어 세요.';
@@ -401,7 +489,16 @@
       case 'noBorrow': return '0분에서 ' + hm(q.s)[1] + '분을 뺄 수 없어요. 24시를 23시 60분으로 바꿔서 빼요.';
       case 'borrow100': return '1시간은 60분이에요. 100분으로 내리면 안 돼요.';
       case 'addTwelve': return josa(clock(q.e), '은', '는') + ' 밤 12시에서 ' + dur(q.e) + ' 지난 시각이에요. 오전 시각은 그대로예요.';
-      case 'noCarry': return '분끼리 더해 60분이 넘으면 1시간으로 올려요.';
+      case 'noCarry':
+        return q.kind === 'gap2'
+          ? hm(q.a)[1] + '분 + ' + hm(q.e)[1] + '분 = 60분 = 1시간이에요. 시간에 1을 올려요.'
+          : '분끼리 더해 60분이 넘으면 1시간으로 올려요.';
+      case 'to24':
+      case 'am12':
+        var gv = res.step === 0 ? q.ref.t : q.refCity.t;
+        return res.mistake === 'to24'
+          ? josa(clock(gv), '은', '는') + ' ' + josa(clock24(gv), '이에요', '예요') + '. 오후 시각은 12를 더해 24시간제로 바꿔요.'
+          : josa(clock(gv), '은', '는') + ' 낮 12시 전이라 그대로 ' + josa(clock24(gv), '이에요', '예요') + '. 오전 시각에는 12를 더하지 않아요.';
       case 'subtract':
         return '두 시각을 그냥 빼면 안 돼요. 날짜가 바뀌었으니 밤 12시까지 ' + dur(q.a) + ', 그 뒤로 ' + josa(dur(q.e), '을', '를') + ' 더해요.';
       case 'lenOnly': return '비행 시간 전체예요. 밤 12시 전에 이미 ' + dur(q.a) + ' 날았으니 그만큼 빼요.';
@@ -415,22 +512,32 @@
         return clock24(q.s) + ' + ' + dur(q.len) + '처럼 24시를 넘으면 24를 빼고 하루 뒤로 넘겨요. 다음 날 ' + josa(clock(q.t), '이에요', '예요') + '.';
       case 'wrongWay':
         return q.delta < 0
-          ? '서울이 ' + q.diff + '시간 빠르니 ' + q.city + '는 서울보다 ' + q.diff + '시간 늦어요. 더하지 말고 빼요.'
+          ? '서울이 ' + q.diff + '시간 빠르니 ' + josa(q.city, '은', '는') + ' 서울보다 ' + q.diff + '시간 늦어요. 더하지 말고 빼요.'
           : '서울이 ' + q.diff + '시간 빠르니 서울은 ' + q.city + '보다 ' + q.diff + '시간 뒤예요. 빼지 말고 더해요.';
       case 'absDiff':
         return Math.floor(q.t / HOUR) + '시에서 ' + q.diff + '시간을 뺄 수 없으면 하루 전 ' + (Math.floor(q.t / HOUR) + 24) + '시로 바꿔서 빼요.';
       case 'sameDate':
         return Math.floor((q.t + q.delta) / HOUR) < 0
-          ? '0시보다 앞으로 갔으니 하루 전이에요. ' + to + '는 ' + date(q.r.mo, q.r.d) + '.'
-          : '24시를 넘었으니 하루 뒤예요. ' + to + '는 ' + date(q.r.mo, q.r.d) + '.';
+          ? '0시보다 앞으로 갔으니 하루 전이에요. ' + josa(to, '은', '는') + ' ' + date(q.r.mo, q.r.d) + '.'
+          : '24시를 넘었으니 하루 뒤예요. ' + josa(to, '은', '는') + ' ' + date(q.r.mo, q.r.d) + '.';
       case 'h24': return josa(clock24(q.r.t), '은', '는') + ' 오후 ' + h12(q.r.t) + '시예요. 오후를 골랐으면 12를 빼서 써요.';
       case 'diffRev':
         return josa(q.city, '이', '가') + ' 하루 전이니 ' + q.city + ' 시각이 더 늦어요. ' + clock24(q.refCity.t) + '에서 밤 12시까지 ' +
           dur(DAY - q.refCity.t) + ', 그 뒤 ' + josa(dur(q.ref.t), '을', '를') + ' 더해요.';
       case 'diffNoPm':
+        if (q.kind === 'gap') {
+          var pm = isPm(q.ref.t) ? q.ref.t : q.refCity.t;
+          return '오전·오후가 달라서 ' + h12(q.ref.t) + '시와 ' + h12(q.refCity.t) + '시를 바로 빼면 안 돼요. ' + josa(clock(pm), '을', '를') + ' ' +
+            josa(clock24(pm), '으로', '로') + ' 바꾼 다음 빼요.';
+        }
         return josa(clock(q.refCity.t), '은', '는') + ' ' + clock24(q.refCity.t) + '이고, 날짜도 하루 달라요. 밤 12시를 기준으로 나누어 세요.';
       default:
-        if (q.kind === 'span') {
+        if (q.kind === 'gap') {
+          var gs = [q.ref.t, q.refCity.t];
+          return ['서울 ' + josa(clock(gs[0]), '을', '를') + ' 24시간제로 다시 바꿔 보세요.', q.city + ' ' + josa(clock(gs[1]), '을', '를') + ' 24시간제로 다시 바꿔 보세요.',
+            clock24(gs[0]) + ' − ' + josa(clock24(gs[1]), '을', '를') + ' 다시 계산해 보세요. 분은 똑같으니 시끼리 빼요.'][res.step || 0];
+        }
+        if (q.kind === 'span' || q.kind === 'gap2') {
           return ['24시 − ' + josa(clock24(q.s), '을', '를') + ' 다시 계산해 보세요.', '밤 12시(0시)부터 ' + clock(q.e) + '까지는 ' + josa(dur(q.e), '이에요', '예요') + '.',
             '두 시간을 더해요. 60분 = 1시간.'][res.step || 0];
         }
@@ -446,43 +553,197 @@
 
   // ------------------------------------------------------------------ 그림
 
+  var FL = 14, FW = 330;   // 띠 왼쪽 여백, 띠 너비 (SVG 너비는 FW + 2 × FL)
+
+  /** 글자 폭 어림 (px) — 한글은 글자 크기만큼, 숫자·기호는 0.6배, 띄어쓰기는 0.3배 */
+  function textW(str, size) {
+    var w = 0;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      w += c >= 0xAC00 && c <= 0xD7A3 ? 1 : c === 32 ? 0.3 : 0.6;
+    }
+    return w * size;
+  }
+
+  /**
+   * 시간 띠 (SVG 문자열). 눈금 위에 점을 찍고 그 사이를 괄호나 화살표로 잇는다.
+   *   lo, hi  보이는 범위 (시, 정수). 0 은 첫날 0시, 24 는 그날 밤 12시. 앞날은 음수.
+   *   num     눈금 수 (h → 글). 없으면 24시간제로 쓰고 밤 12시는 24.
+   *   cut     {t, cls, left, right, halves} — 밤 12시(날짜)나 낮 12시(오전·오후)를 가르는 세로선과 양쪽 글.
+   *           halves 면 양쪽 글을 선 옆이 아니라 왼쪽·오른쪽 칸 가운데에 쓴다.
+   *   top     cut 이 없을 때 위 가운데 글 {text, cls}
+   *   pts     [{t, lines: [이름, 시각]}] — 두 줄 이름표가 서로 겹치면 첫 줄만 쓴다.
+   *   plus    [[h, 글]] — 눈금 수 아래 둘째 줄 (전날에 이어 센 수: 6시 = 30시)
+   *   segs    [{a, b, text, cls}] — 아래 괄호, arrow {a, b, text} — 아래 화살표 (a → b)
+   */
+  function strip(o) {
+    var L = FL, W = FW, SW = W + 2 * L, lo = o.lo, hi = o.hi, X, cx, labs;
+    var wOf = function (p) { return Math.max(textW(p.lines[0], 12), p.lines[1] ? textW(p.lines[1], 11) : 0); };
+    var scale = function () {
+      var k = W / ((hi - lo) * HOUR);
+      X = function (v) { return (L + (v - lo * HOUR) * k).toFixed(1); };
+      cx = o.cut ? Number(X(o.cut.t)) : null;
+    };
+    // 두 줄 이름표는 점 쪽 칸(그림 끝과 가르는 선 사이) 안에서 점에 가장 가깝게 둔다. 칸이 좁으면 그쪽으로 띠를 늘린다.
+    var fit = function () {
+      for (var tries = 0; ; tries++) {
+        scale();
+        labs = o.pts.map(function (p) {
+          var px = Number(X(p.t)), half = wOf(p) / 2, before = cx !== null && p.t < o.cut.t;   // 반올림한 자리 말고 시각으로
+          var a = cx !== null && !before ? cx + 4 : 2, b = before ? cx - 4 : SW - 2;
+          return { x: Math.min(Math.max(px, a + half), b - half), half: half, room: b - a >= 2 * half, before: before };
+        });
+        var tight = labs.filter(function (l) { return !l.room; })[0];
+        if (!tight || tries >= 6) return;
+        if (tight.before && lo > (o.min == null ? -99 : o.min)) lo--;
+        else if (!tight.before && hi < (o.max == null ? 99 : o.max)) hi++;
+        else return;
+      }
+    };
+    var two = o.pts.length > 0 && o.pts.every(function (p) { return p.lines.length > 1; });
+    if (two) {
+      fit();
+      // 서로 겹치면 이름만 쓰고 띠도 처음대로
+      if (labs.length === 2 && Math.abs(labs[1].x - labs[0].x) < labs[0].half + labs[1].half + 8) { two = false; lo = o.lo; hi = o.hi; }
+    }
+    scale();
+    var y = two ? 70 : 58, out = [];
+    if (o.cut) {
+      var cls = o.cut.labCls || 'fl-day';
+      if (o.cut.halves) {
+        [[L, cx, o.cut.left], [cx, L + W, o.cut.right]].forEach(function (h) {
+          if (h[1] - h[0] >= textW(h[2], 12) + 10) {
+            out.push('<text class="' + cls + '" x="' + ((h[0] + h[1]) / 2).toFixed(1) + '" y="14" text-anchor="middle">' + h[2] + '</text>');
+          }
+        });
+      } else {
+        out.push('<text class="' + cls + '" x="' + (cx - 8) + '" y="14" text-anchor="end">' + o.cut.left + '</text>');
+        out.push('<text class="' + cls + '" x="' + (cx + 8) + '" y="14">' + o.cut.right + '</text>');
+      }
+    } else if (o.top) {
+      out.push('<text class="' + o.top.cls + '" x="' + (L + W / 2) + '" y="14" text-anchor="middle">' + o.top.text + '</text>');
+    }
+    out.push('<path class="fl-axis" d="M' + L + ' ' + y + 'H' + (L + W) + '"/>');
+    var thin = W / (hi - lo) < 16;   // 눈금 사이가 좁으면 수는 두 시간마다 (밤 12시는 늘 쓴다)
+    for (var h = lo; h <= hi; h++) {
+      var x = X(h * HOUR), on = o.on && o.on.indexOf(h) >= 0;
+      out.push('<path class="fl-tick" d="M' + x + ' ' + (y - 5) + 'v10"/>');
+      // 강조한 눈금(on)은 늘 쓰고, 그 바로 옆 수는 비운다
+      if (thin && !on && (h % 2 || (o.on && (o.on.indexOf(h - 1) >= 0 || o.on.indexOf(h + 1) >= 0)))) continue;
+      out.push('<text class="fl-num' + (on ? ' is-on' : '') + '" x="' + x + '" y="' + (y + 19) + '" text-anchor="middle">' + (o.num ? o.num(h) : (h % 24 + 24) % 24 || 24) + '</text>');
+    }
+    if (o.cut) out.push('<path class="' + o.cut.cls + '" d="M' + X(o.cut.t) + ' 20V' + (y + 26) + '"/>');
+    o.pts.forEach(function (p, i) {
+      var px = X(p.t);
+      out.push('<circle class="fl-pt" cx="' + px + '" cy="' + y + '" r="4.5"/>');
+      if (!two) {
+        out.push('<text class="fl-lab" x="' + px + '" y="' + (y - 12) + '" text-anchor="middle">' + p.lines[0] + '</text>');
+        return;
+      }
+      var lx = labs[i].x.toFixed(1);
+      out.push('<text class="fl-lab" x="' + lx + '" y="' + (y - 27) + '" text-anchor="middle">' + p.lines[0] + '</text>');
+      out.push('<text class="fl-time" x="' + lx + '" y="' + (y - 13) + '" text-anchor="middle">' + p.lines[1] + '</text>');
+    });
+    var plus = o.plus || [];
+    plus.forEach(function (pl, i) {
+      if (thin && (plus.length - 1 - i) % 2) return;   // 점 바로 아래 수는 남긴다
+      out.push('<text class="fl-plus" x="' + X(pl[0] * HOUR) + '" y="' + (y + 32) + '" text-anchor="middle">' + pl[1] + '</text>');
+    });
+    var by = y + 40 + (plus.length ? 12 : 0);
+    (o.segs || []).forEach(function (sg) {
+      var x1 = X(sg.a), x2 = X(sg.b);
+      out.push('<path class="fl-seg ' + sg.cls + '" d="M' + x1 + ' ' + by + 'H' + x2 + 'M' + x1 + ' ' + (by - 5) + 'v10M' + x2 + ' ' + (by - 5) + 'v10"/>' +
+        '<text class="fl-seglab" x="' + ((Number(x1) + Number(x2)) / 2).toFixed(1) + '" y="' + (by + 17) + '" text-anchor="middle">' + sg.text + '</text>');
+    });
+    if (o.arrow) {
+      var a1 = Number(X(o.arrow.a)), a2 = Number(X(o.arrow.b)), dir = a2 > a1 ? 1 : -1;
+      out.push('<path class="fl-arrow" d="M' + a1 + ' ' + (by - 5) + 'v10M' + a1 + ' ' + by + 'H' + (a2 - dir * 6).toFixed(1) + '"/>');
+      var bx = (a2 - dir * 9).toFixed(1);
+      out.push('<path class="fl-head" d="M' + a2 + ' ' + by + 'L' + bx + ' ' + (by - 5) + 'V' + (by + 5) + 'Z"/>');
+      out.push('<text class="fl-seglab" x="' + ((a1 + a2) / 2).toFixed(1) + '" y="' + (by + 17) + '" text-anchor="middle">' + o.arrow.text + '</text>');
+    }
+    return '<svg class="fig fl" viewBox="0 0 ' + (W + 2 * L) + ' ' + (by + 24) + '" style="max-width:420px" role="img" aria-label="' + o.aria + '">' +
+      out.join('') + '</svg>' + (o.note ? '<p class="fl-note">' + o.note + '</p>' : '');
+  }
+
   /** 밤 12시를 가운데 둔 시간 띠 (span·arrive) */
   function timeline(q, reveal) {
     var s = q.s, e = q.kind === 'span' ? DAY + q.e : q.s + q.len;
     var hide = q.kind === 'arrive' && !reveal;   // 도착 시각은 풀기 전에 띠에서 드러내지 않는다
     var H0 = Math.floor(s / HOUR), H1 = hide ? H0 + 16 : Math.max(Math.ceil(e / HOUR), H0 + 6);
     if (hide) e = H1 * HOUR;
-    var L = 14, W = 330, k = W / ((H1 - H0) * HOUR), X = function (v) { return (L + (v - H0 * HOUR) * k).toFixed(1); };
-    var out = [], mid = X(DAY), y = 58;
     var days = q.kind === 'span' ? [DAYS[q.day], DAYS[(q.day + 1) % 7]] : q.days;
-    out.push('<text class="fl-day" x="' + (Number(mid) - 8) + '" y="14" text-anchor="end">← ' + days[0] + '</text>');
-    out.push('<text class="fl-day" x="' + (Number(mid) + 8) + '" y="14">' + days[1] + ' →</text>');
-    out.push('<path class="fl-axis" d="M' + L + ' ' + y + 'H' + (L + W) + '"/>');
-    for (var h = H0; h <= H1; h++) {
-      var x = X(h * HOUR), hh = h % 24 || 24;
-      out.push('<path class="fl-tick" d="M' + x + ' ' + (y - 5) + 'v10"/>');
-      out.push('<text class="fl-num" x="' + x + '" y="' + (y + 19) + '" text-anchor="middle">' + hh + '</text>');
-    }
-    out.push('<path class="fl-mid" d="M' + mid + ' 20V' + (y + 26) + '"/>');
-    out.push('<circle class="fl-pt" cx="' + X(s) + '" cy="' + y + '" r="4.5"/>');
-    out.push('<text class="fl-lab" x="' + X(s) + '" y="' + (y - 12) + '" text-anchor="middle">출발</text>');
-    if (!hide) {
-      out.push('<circle class="fl-pt" cx="' + X(e) + '" cy="' + y + '" r="4.5"/>');
-      out.push('<text class="fl-lab" x="' + X(e) + '" y="' + (y - 12) + '" text-anchor="middle">도착</text>');
-    }
-    var by = y + 40;
-    var seg = function (x1, x2, text, cls) {
-      return '<path class="fl-seg ' + cls + '" d="M' + x1 + ' ' + by + 'H' + x2 + 'M' + x1 + ' ' + (by - 5) + 'v10M' + x2 + ' ' + (by - 5) + 'v10"/>' +
-        '<text class="fl-seglab" x="' + ((Number(x1) + Number(x2)) / 2).toFixed(1) + '" y="' + (by + 17) + '" text-anchor="middle">' + text + '</text>';
+    var pts = [{ t: s, lines: ['출발'] }];
+    if (!hide) pts.push({ t: e, lines: ['도착'] });
+    return strip({
+      lo: H0, hi: H1, pts: pts, aria: '밤 12시를 지나는 시간 띠',
+      cut: { t: DAY, cls: 'fl-mid', left: '← ' + days[0], right: days[1] + ' →' },
+      segs: [{ a: s, b: DAY, text: reveal ? dur(DAY - s) : '?', cls: 'is-a' },
+        { a: DAY, b: e, text: reveal ? dur(e - DAY) : hide ? '? 더 날아요 — 도착 ?' : '?', cls: 'is-b' + (hide ? ' is-open' : '') }],
+      note: reveal ? (q.kind === 'span' ? '비행기를 탄 시간: ' + dur(q.ans) : '도착: ' + answerText(q)) : ''
+    });
+  }
+
+  /** 같은 날 두 도시의 시각 (gap) — 낮 12시 선으로 오전·오후를 가르고, 눈금은 24시간제 */
+  function gapFig(q, reveal) {
+    var c = q.refCity.t, s = q.ref.t;
+    var lo = Math.max(0, Math.floor(c / HOUR) - 2), hi = Math.min(24, Math.ceil(s / HOUR) + 2);
+    while (hi - lo < 8) { if (lo > 0) lo--; if (hi - lo < 8 && hi < 24) hi++; }
+    var noon = lo < 12 && hi > 12;
+    return strip({
+      lo: lo, hi: hi, min: 0, max: 24, num: function (h) { return h; }, aria: '같은 날 두 도시의 시각',
+      on: reveal ? [Math.floor(c / HOUR), Math.floor(s / HOUR)] : null,
+      cut: noon ? { t: HALF, cls: 'fl-noon', labCls: 'fl-half', halves: true, left: '오전', right: '오후' } : null,
+      top: { text: s < HALF ? '오전' : '오후', cls: 'fl-half' },
+      pts: [{ t: c, lines: [q.city, clock(c)] }, { t: s, lines: ['서울', clock(s)] }],
+      segs: [{ a: c, b: s, text: reveal ? q.diff + '시간' : '? 시간', cls: 'is-d' }],
+      note: reveal ? clock24(s) + ' − ' + clock24(c) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요' : ''
+    });
+  }
+
+  /** 날짜가 다른 두 도시의 시각 (gap2, zone2 풀이) — 밤 12시로 나누어 더한다 */
+  function nightFig(q, reveal) {
+    var c = q.refCity.t, s = DAY + q.ref.t;
+    var lo = Math.floor(c / HOUR) - 1, hi = Math.max(Math.ceil(s / HOUR) + 1, lo + 8);
+    return strip({
+      lo: lo, hi: hi, aria: '밤 12시를 지나는 두 도시의 시각',
+      cut: { t: DAY, cls: 'fl-mid', left: '← ' + date(q.refCity.mo, q.refCity.d), right: date(q.ref.mo, q.ref.d) + ' →' },
+      pts: [{ t: c, lines: [q.city, clock(c)] }, { t: s, lines: ['서울', clock(q.ref.t)] }],
+      segs: [{ a: c, b: DAY, text: reveal ? dur(DAY - c) : '?', cls: 'is-a' }, { a: DAY, b: s, text: reveal ? dur(q.ref.t) : '?', cls: 'is-b' }],
+      note: reveal ? dur(DAY - c) + ' + ' + dur(q.ref.t) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요' : ''
+    });
+  }
+
+  /** 시차만큼 앞뒤로 옮기기 (zone, zone2 풀이) — 밤 12시를 넘으면 둘째 줄에 전날에 이어 센 수(25, 26, …) */
+  function shiftFig(q) {
+    var from = q.t, to = q.t + q.delta;
+    var fromName = q.kind === 'zone' && q.toCity ? '서울' : q.city, toName = fromName === '서울' ? q.city : '서울';
+    var lo = Math.floor(Math.min(from, to) / HOUR) - 1, hi = Math.ceil(Math.max(from, to) / HOUR) + 1;
+    while (hi - lo < 8) { lo--; if (hi - lo < 8) hi++; }
+    var o = {
+      lo: lo, hi: hi, aria: '시차만큼 옮긴 시각',
+      pts: [{ t: from, lines: [fromName, clock(q.t)] }, { t: to, lines: [toName, clock(q.r.t)] }],
+      arrow: { a: from, b: to, text: (q.delta < 0 ? '− ' : '+ ') + q.diff + '시간' }
     };
-    out.push(seg(X(s), mid, reveal ? dur(DAY - s) : '?', 'is-a'));
-    out.push(seg(mid, X(e), reveal ? dur(e - DAY) : hide ? '? 더 날아요 — 도착 ?' : '?', 'is-b' + (hide ? ' is-open' : '')));
-    return '<svg class="fig fl" viewBox="0 0 ' + (W + 2 * L) + ' ' + (by + 24) + '" style="max-width:420px" role="img" aria-label="밤 12시를 지나는 시간 띠">' +
-      out.join('') + '</svg>' + (reveal ? '<p class="fl-note">' + (q.kind === 'span' ? '비행기를 탄 시간: ' + dur(q.ans) : '도착: ' + answerText(q)) + '</p>' : '');
+    if (to >= 0 && to < DAY) {
+      o.top = { text: date(q.mo, q.d), cls: 'fl-day' };
+      return strip(o);
+    }
+    var cut = to < 0 ? 0 : 24, late = Math.floor(Math.max(from, to) / HOUR);
+    var early = to < 0 ? q.r : q, next = to < 0 ? q : q.r;
+    o.cut = { t: cut * HOUR, cls: 'fl-mid', left: '← ' + date(early.mo, early.d), right: date(next.mo, next.d) + ' →' };
+    o.plus = [];
+    for (var h = cut + 1; h <= late; h++) o.plus.push([h, String(h - cut + 24)]);
+    var H = late - cut;
+    o.note = to < 0 ? H + '시를 전날에 이어 세면 ' + (H + 24) + '시 → ' + (H + 24) + '시 − ' + q.diff + '시간 = ' + Math.floor(mod(to) / HOUR) + '시'
+      : Math.floor(from / HOUR) + '시 + ' + q.diff + '시간 = ' + late + '시 → 다음 날 ' + H + '시';
+    return strip(o);
   }
 
   function figure(q, reveal) {
     if (q.kind === 'span' || q.kind === 'arrive') return timeline(q, reveal);
+    if (q.kind === 'gap') return gapFig(q, reveal);
+    if (q.kind === 'gap2') return nightFig(q, reveal);
     var to = q.kind === 'zone' && q.toCity ? q.city : '서울', from = to === '서울' ? q.city : '서울';
     var rows = [];
     if (q.kind === 'zone2') {
@@ -491,8 +752,10 @@
     var cells = function (r, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; };
     var html = rows.length ? '<table class="qt fl-tab"><caption>' + (reveal ? '서울이 ' + q.diff + '시간 빨라요' : '같은 순간') + '</caption>' +
       rows.map(function (r) { return cells(r); }).join('') + '</table>' : '';
+    // 풀이에는 표마다 그 아래에 시간 띠를 붙인다
+    if (reveal && q.kind === 'zone2') html += nightFig(q, true);
     return html + '<table class="qt fl-tab">' + (rows.length ? '<caption>지금</caption>' : '') + cells([from, date(q.mo, q.d) + ' ' + clock(q.t)]) +
-      cells([to, reveal ? answerText(q) : '?'], 'last') + '</table>';
+      cells([to, reveal ? answerText(q) : '?'], 'last') + '</table>' + (reveal ? shiftFig(q) : '');
   }
 
   return {

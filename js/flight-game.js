@@ -11,12 +11,17 @@
     { id: 'span', label: '밤을 넘긴 시간', hint: '대표 5 오후 9시 55분 → 밤 12시 2시간 5분, → 오전 4시 15분 4시간 15분, 합 6시간 20분' },
     { id: 'arrive', label: '도착 요일과 시각', hint: '5-1 금요일 오후 10시 + 9시간 30분 → 밤 12시 뒤로 7시간 30분 → 토요일 오전 7시 30분' },
     { id: 'zone', label: '시차', hint: '5-2 서울 8월 3일 6시 − 8시간 → 하루 전 30시 − 8시간 = 22시 → 런던 8월 2일 오후 10시' },
+    { id: 'gap', label: '같은 날 시차', hint: '서울 8월 3일 오후 6시 10분, 런던 8월 3일 오전 10시 10분 → 18시 10분 − 10시 10분 = 8시간' },
+    { id: 'gap2', label: '밤을 넘긴 시차', hint: '5-4 몬트리올 4월 4일 오후 6시 19분 → 밤 12시 5시간 41분, → 서울 4월 5일 오전 7시 19분 7시간 19분, 합 13시간' },
     { id: 'zone2', label: '시차 구하기', hint: '5-4 몬트리올 오후 6시 19분 → 서울 다음 날 오전 7시 19분: 13시간 빨라요' },
     { id: 'mix', label: '혼합', hint: '모든 문제 무작위 — 실전 연습' }
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { span: 12, arrive: 14, zone: 16, zone2: 18 };
+  var POINTS = { span: 12, arrive: 14, zone: 16, gap: 14, gap2: 16, zone2: 18 };
+
+  // 같은 날 시차·밤을 넘긴 시차를 넣기 전 단계 순서. 그때 저장한 unlocked 는 이 순서의 번호다.
+  var V1_ORDER = ['span', 'arrive', 'zone', 'zone2', 'mix'];
 
   var state = {
     mode: 'practice',
@@ -57,7 +62,10 @@
         state.best.streak = saved.best.streak || 0;
         state.best.challenge = saved.best.challenge || 0;
       }
-      state.unlocked = Math.max(0, Math.min(STAGES.length - 1, saved.unlocked | 0));
+      // 단계가 중간에 늘어도 열어 둔 단계가 잠기지 않게 이름으로 기억한다
+      state.unlocked = saved.unlockedId && STAGES.some(function (s) { return s.id === saved.unlockedId; })
+        ? stageIndex(saved.unlockedId)
+        : stageIndex(V1_ORDER[Math.max(0, Math.min(V1_ORDER.length - 1, saved.unlocked | 0))]);
       if (!STAGES.some(function (s) { return s.id === state.stageId; })) state.stageId = STAGES[0].id;
       if (stageIndex(state.stageId) > state.unlocked) state.stageId = STAGES[state.unlocked].id;
       if (state.mode !== 'practice' && state.mode !== 'challenge') state.mode = 'practice';
@@ -67,7 +75,7 @@
   function savePrefs() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        mode: state.mode, stageId: state.stageId, unlocked: state.unlocked,
+        mode: state.mode, stageId: state.stageId, unlocked: state.unlocked, unlockedId: STAGES[state.unlocked].id,
         sound: state.sound, best: state.best
       }));
     } catch (e) { /* 사파리 프라이빗 모드 등 — 저장 못 해도 진행 */ }
