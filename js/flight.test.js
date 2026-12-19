@@ -32,6 +32,50 @@
   }
   function mis(q, over) { return withAns(q, over).mistake; }
 
+  /** 그림 풀이 속 세로셈을 하나씩 검산한다. 틀리면 그 까닭, 맞으면 null */
+  var SEC = { 일: 86400, 시간: 3600, 시: 3600, 분: 60, 초: 1, 월: 0 };
+  function secs(text) {
+    var v = 0;
+    (text.match(/\d+(월|일|시간|시|분|초)/g) || []).forEach(function (t) { v += parseInt(t, 10) * SEC[t.replace(/\d+/, '')]; });
+    return v;
+  }
+  function calcProblem(html) {
+    var tables = html.split('<table class="fl-calc"').slice(1);
+    for (var i = 0; i < tables.length; i++) {
+      var tb = tables[i].split('</table>')[0];
+      var m = tb.match(/aria-label="(.*) ([−+]) (.*) = (.*?)"/);
+      if (!m) return '식 없음';
+      var a = secs(m[1]), b = secs(m[3]), r = secs(m[4]);
+      if ((m[2] === '+' ? a + b : a - b) !== r) return m[0];
+      // 자리마다 [수, 단위] — 받아내린 위 수도 값이 같아야 한다
+      var rows = {};
+      tb.split('<tr class="').slice(1).forEach(function (tr) {
+        var cls = tr.split('"')[0], cells = tr.split('<td').slice(1).map(function (td) { return td.replace(/^[^>]*>/, '').replace(/<[^>]+>|<\/td>.*$/g, ''); });
+        rows[cls] = cells;
+      });
+      if (rows['is-mark']) {
+        var before = 0, after = 0, units = rows['is-top'];
+        for (var c = 0; c < units.length; c += 2) {
+          if (!units[c]) continue;
+          var u = SEC[units[c + 1]], lent = rows['is-mark'][c];
+          before += parseInt(units[c], 10) * u;
+          after += (/is-lend/.test(tb.split('<tr class="is-mark"')[1].split('</tr>')[0].split('<td')[c + 1]) ? parseInt(lent, 10) : parseInt(units[c], 10)) * u;
+        }
+        if (/is-lend/.test(tb) && before !== after) return '받아내림 ' + m[0];
+      }
+      if (m[2] === '+') {
+        // 받아올림 표시는 아래 자리 합이 60분(분 → 시) 또는 24시(시 → 일)를 넘을 때만
+        var top = rows['is-top'], bot = rows['is-bot'], mark = rows['is-mark'] || [];
+        for (var c2 = 0; c2 + 2 < top.length; c2 += 2) {
+          var lo = (parseInt(top[c2 + 2], 10) || 0) + (parseInt(bot[c2 + 2], 10) || 0);
+          var base = /시/.test(top[c2 + 3] || bot[c2 + 3] || '') ? 24 : /분/.test(top[c2 + 3] || bot[c2 + 3] || '') ? 60 : 0;
+          if (!!(base && lo >= base) !== !!mark[c2]) return '받아올림 ' + m[0];
+        }
+      }
+    }
+    return null;
+  }
+
   // ---- 학습지 대표 5·5-1·5-2·5-3·5-4 ---------------------------------------
   var sp = S.worksheet('span'), sp2 = S.worksheet('span', 1), ar = S.worksheet('arrive'), zo = S.worksheet('zone'), z2 = S.worksheet('zone2');
   eq([sp, sp2, ar, zo, z2].map(S.answerText).join(' / '),
@@ -68,16 +112,39 @@
   eq(S.tip(g1, {}, { mistake: 'am12', step: 1 }), '오전 10시 10분은 낮 12시 전이라 그대로 10시 10분이에요. 오전 시각에는 12를 더하지 않아요.', '도움말: 오전은 그대로');
   eq(S.tip(g1, {}, { mistake: 'diffNoPm', step: 2 }), '오전·오후가 달라서 6시와 10시를 바로 빼면 안 돼요. 오후 6시 10분을 18시 10분으로 바꾼 다음 빼요.', '도움말: 오전·오후 무시');
   eq(S.tip(g2, {}, { mistake: 'noCarry', step: 2 }), '41분 + 19분 = 60분 = 1시간이에요. 시간에 1을 올려요.', '도움말: 60분 올림');
-  eq(S.solutionLines(g2).join(' / '), '몬트리올 오후 6시 19분 = 18시 19분, 밤 12시 = 24시 → 24시 − 18시 19분 = 5시간 41분 / ' +
-    '밤 12시부터 서울 오전 7시 19분까지 7시간 19분 / 5시간 41분 + 7시간 19분 = 13시간 (60분 = 1시간으로 올려요) → 서울이 13시간 빨라요', '밤을 넘긴 시차 풀이');
   eq(S.tip(zo, {}, { mistake: 'wrongWay' }) + ' ' + S.hint(zo), '서울이 8시간 빠르니 런던은 서울보다 8시간 늦어요. 더하지 말고 빼요. ' +
     '서울이 빠르니 런던은 8시간 빼요. 0시를 지나 거꾸로 가면 하루 전, 24시를 넘으면 하루 뒤예요.', '도시 이름 뒤 조사 (런던은)');
 
-  // ---- 그림: 풀이는 시간 띠로 ---------------------------------------------
-  var figZo = S.figure(zo, true), figZ2 = S.figure(z2, true);
-  eq([S.figure(g1, false), S.figure(g2, false), S.figure(zo, false), figZo, figZ2].map(function (f) { return (f.match(/<svg/g) || []).length; }).join(),
-    '1,1,0,1,2', '시간 띠 수 (시차는 풀이에만, 시차 구하기는 두 개)');
-  eq(/>30</.test(figZo) && /6시를 전날에 이어 세면 30시 → 30시 − 8시간 = 22시/.test(figZo), true, '시차 풀이: 6시 = 전날 30시');
+  // ---- 그림: 문제 그림은 시간 띠, 풀고 나면 풀이 줄마다 그림 풀이 한 장 ---------
+  var svgs = function (f) { return (f.match(/<svg/g) || []).length; };
+  eq([S.figure(g1, false), S.figure(g2, false), S.figure(zo, false), S.figure(zo, true), S.figure(z2, true)].map(svgs).join(),
+    '1,1,0,0,0', '문제 그림의 시간 띠 수 (시차 두 단계는 표만)');
+  eq([S.explain(zo, null, null), S.explain(z2, null, null)].map(svgs).join(), '1,2', '그림 풀이의 시간 띠 (시차 구하기는 밤 12시 띠와 옮기는 띠)');
+  var cards = function (q) { return S.steps(q).map(function (c) { return c.no; }).join(''); };
+  eq([sp, ar, zo, g1, g2, z2].map(cards).join(' / '), '먼저123 / 먼저123 / 먼저12 / 1·23 / 먼저123 / 먼저12', '장 번호 = 풀이 줄 번호');
+  var calcs = function (q) { return (S.explain(q, null, null).match(/class="fl-calc" aria-label="[^"]*"/g) || []).map(function (m) { return m.split('"')[3]; }); };
+  eq(calcs(sp).join(' / '), '24시 0분 − 21시 55분 = 2시간 5분 / 4시 15분 − 0시 0분 = 4시간 15분 / 2시간 5분 + 4시간 15분 = 6시간 20분', '대표 5 세로셈');
+  eq(calcs(ar).join(' / '), '24시 − 22시 = 2시간 / 9시간 30분 − 2시간 0분 = 7시간 30분 / 0시 0분 + 7시간 30분 = 7시 30분', '5-1 세로셈');
+  eq(calcs(zo).join(' / '), '8월 3일 6시 10분 55초 − 8시간 = 8월 2일 22시 10분 55초', '5-2 세로셈 (날짜까지)');
+  eq(calcs(z2).join(' / '), '24시 0분 − 18시 19분 = 5시간 41분 / 5시간 41분 + 7시간 19분 = 13시간 0분 / ' +
+    '7월 17일 13시 25분 40초 + 13시간 = 7월 18일 2시 25분 40초', '5-4 세로셈');
+  var marks = function (q, cls) { return (S.explain(q, null, null).match(new RegExp('class="n ' + cls + '">\\d+', 'g')) || []).map(function (m) { return m.split('>')[1]; }).join(); };
+  eq([marks(sp, 'is-lend'), marks(zo, 'is-lend'), marks(g2, 'is-carry'), marks(z2, 'is-carry'), marks(sp2, 'is-carry')].join(' / '),
+    '23,60 / 2,30 / 1 / 1,1 / ', '받아내림 (24시 → 23시 60분, 3일 6시 → 2일 30시)·받아올림 (60분 → 1시간, 24시간 → 1일)');
+  eq(/<s>24<\/s>.*<s>0<\/s>/.test(S.explain(sp, null, null)) && /<s>3<\/s>.*<s>6<\/s>/.test(S.explain(zo, null, null)), true, '받아내린 수에 빗금');
+  var lit = function (q) { return (S.explain(q, null, null).match(/class="is-on is-[abc]">\d+/g) || []).map(function (m) { return m.split('>')[1]; }).join(); };
+  eq([lit(sp), lit(ar), lit(zo), lit(g1), lit(z2)].join(' / '), '4,21 / 22,7 / 6,22 / 10,18 / 7,13,18,2', '오전·오후 표에 칠한 24시간제 칸');
+  eq(/3일 6시 = 2일 30시/.test(S.explain(zo, null, null)) && />30</.test(S.figure(zo, false) + S.explain(zo, null, null)), true, '시차 풀이: 6시 = 전날 30시');
+  var tipAt = function (q, over) {
+    var res = withAns(q, over), html = S.explain(q, res, {});
+    var i = html.split('<li ').findIndex(function (li) { return /fl-tipin/.test(li); });
+    return i > 0 ? S.steps(q)[i - 1].no + ':' + res.mistake : 'none';
+  };
+  eq([tipAt(sp, { aH: 14, aM: 5 }), tipAt(sp, { aH: 3, aM: 55 }), tipAt(sp, { bH: 16 }), tipAt(sp, { h: 5, m: 40 }), tipAt(g1, { diff: 4 }),
+    tipAt(zo, { d: 3 }), tipAt(zo, { ap: 0 }), tipAt(z2, { diff: 11 }), tipAt(z2, { ap: 1 }), tipAt(ar, { dc: 0 })].join(' '),
+  '먼저:noPm 1:noBorrow 먼저:addTwelve 3:subtract 3:diffNoPm 1:sameDate 2:ampm 1:diffRev 2:ampm 3:sameDay', '도움말은 틀린 곳을 풀어 주는 장에');
+  eq(/fl-tipin|is-wrong/.test(S.explain(sp, withAns(sp, {}), {}) + S.explain(sp, { correct: false, ok: {}, mistake: null }, null)), false,
+    '맞혔거나 모르겠어요면 도움말 없음');
   eq(/낮 12시|fl-noon/.test(S.figure(g1, false)) && />오전<.*>오후</.test(S.figure(g1, false)), true, '같은 날 시차: 낮 12시 선과 오전·오후');
   eq(/5시간 41분 \+ 7시간 19분 = 13시간/.test(S.figure(g2, true)) && !/5시간 41분/.test(S.figure(g2, false)), true, '밤을 넘긴 시차: 풀기 전에는 ?');
 
@@ -94,7 +161,8 @@
     var key = S.inputKeys(q).slice(-1)[0], o = {}; o[key] = q.answer[key] + 1;
     if (withAns(q, o).correct) return k + ' 오답이 정답';
     if (S.inputKeys(q).some(function (x) { return !(q.answer[x] >= 0 && q.answer[x] <= 99); })) return k + ' 칸 값';
-    var txt = S.questionText(q) + S.solutionLines(q).join() + S.hint(q) + S.figure(q, true) + S.figure(q, false) + S.answerText(q) +
+    var ex = S.explain(q, withAns(q, o), o);
+    var txt = S.questionText(q) + S.solutionLines(q).join() + S.hint(q) + S.figure(q, true) + S.figure(q, false) + S.answerText(q) + ex +
       JSON.stringify(S.lines(q)) + OWN[k].map(function (m) {
         return [0, 1, 2].map(function (st) { return S.tip(q, {}, { mistake: TIPS[m], step: st }); }).join();
       }).join();
@@ -104,8 +172,11 @@
     if (k === 'arrive' && !(q.b > 0 && q.t < 86400)) return 'arrive 다음 날';
     if (k === 'gap' && !(q.refCity.d === q.ref.d && q.answer.sH - q.answer.cH === q.diff)) return 'gap 같은 날';
     if (k === 'gap2' && !(q.refCity.d === q.ref.d - 1 && q.s > 13 * 3600 && q.e < 12 * 3600 && q.a + q.e === q.diff * 3600)) return 'gap2 하루 전 오후';
+    var bad = calcProblem(ex);
+    if (bad) return k + ' 세로셈: ' + bad;
+    if (['<li', '<table', '<tr', '<p'].some(function (t) { return ex.split(t + ' ').length + ex.split(t + '>').length !== ex.split('</' + t.slice(1) + '>').length + 1; })) return k + ' 태그 짝';
     // 그림의 점과 이름표는 그림 안에 (SVG 너비 358)
-    var xs = (S.figure(q, true) + S.figure(q, false)).match(/ (?:cx|x)="-?[\d.]+"/g) || [];
+    var xs = (S.figure(q, true) + S.figure(q, false) + ex).match(/ (?:cx|x)="-?[\d.]+"/g) || [];
     if (xs.some(function (m) { var v = Number(m.split('"')[1]); return v < 0 || v > 358; })) return k + ' 그림 밖';
     return null;
   });

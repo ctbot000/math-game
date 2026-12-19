@@ -255,8 +255,6 @@
     return s;
   }
 
-  function fracText(text, parent) { parent.appendChild(document.createTextNode(text)); }
-
   /** 문장 속 수를 강조해 그린다 */
   function renderStory(q) {
     el.story.innerHTML = '';
@@ -273,6 +271,8 @@
     S.lines(q).forEach(function (line, li) {
       var row = document.createElement('div');
       row.className = 'eq-line' + (guided ? ' is-step' : '');
+      // 풀이 줄 번호 — 풀고 나면 같은 번호의 그림 풀이 장이 이 줄을 풀어 준다
+      if (guided) span('eq-no', String(li + 1), row).setAttribute('aria-hidden', 'true');
       line.forEach(function (t) {
         if (typeof t === 'string') {
           // 「 = 」 마디마다 끊기지 않는 덩어리로
@@ -393,27 +393,8 @@
       fb.appendChild(mark);
     }
 
-    var line = document.createElement('div');
-    line.className = 'answer-line';
-    S.solutionLines(q).forEach(function (s, i) {
-      if (i) line.appendChild(document.createElement('br'));
-      fracText(s, line);
-    });
-    line.appendChild(document.createElement('br'));
-    line.appendChild(document.createTextNode('정답: '));
-    var b = document.createElement('b');
-    fracText(S.answerText(q), b);
-    line.appendChild(b);
-    fb.appendChild(line);
-
-    if (!res.correct && value !== null) {
-      var tip = document.createElement('div');
-      tip.className = 'tip';
-      var head = document.createElement('b');
-      fracText(S.tip(q, value, res), head);
-      tip.appendChild(head);
-      fb.appendChild(tip);
-    }
+    // 그림 풀이: 풀이 줄마다 한 장 (세로셈, 오전·오후 표, 시간 띠). 틀렸으면 처음 틀린 곳의 장에 도움말이 붙는다.
+    fb.insertAdjacentHTML('beforeend', S.explain(q, res, value));
     fb.hidden = false;
   }
 

@@ -386,44 +386,9 @@
     return date(q.r.mo, q.r.d) + ' ' + clock(q.r.t);
   }
 
+  /** 그림 풀이를 글로만 (태그를 뺀 장마다 한 줄) */
   function solutionLines(q) {
-    if (q.kind === 'gap') {
-      var s = q.ref.t, c = q.refCity.t;
-      return ['서울 ' + clock(s) + ' = ' + clock24(s) + ', ' + q.city + ' ' + clock(c) + ' = ' + clock24(c) + (isPm(s) !== isPm(c) ? ' — 오후만 12를 더해요' : ''),
-        '날짜가 같으니 바로 빼요: ' + clock24(s) + ' − ' + clock24(c) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요'];
-    }
-    if (q.kind === 'gap2') {
-      return [q.city + ' ' + clock(q.s) + ' = ' + clock24(q.s) + ', 밤 12시 = 24시 → 24시 − ' + clock24(q.s) + ' = ' + dur(q.a),
-        '밤 12시부터 서울 ' + clock(q.e) + '까지 ' + dur(q.e),
-        dur(q.a) + ' + ' + dur(q.e) + ' = ' + q.diff + '시간' + (hm(q.a)[1] + hm(q.e)[1] >= 60 ? ' (60분 = 1시간으로 올려요)' : '') +
-          ' → 서울이 ' + q.diff + '시간 빨라요'];
-    }
-    if (q.kind === 'span' || q.kind === 'arrive') {
-      var out = [clock(q.s) + ' = ' + clock24(q.s) + ', 밤 12시 = 24시 → 24시 − ' + clock24(q.s) + ' = ' + dur(q.a)];
-      if (q.kind === 'span') {
-        out.push('밤 12시부터 다음 날 ' + clock(q.e) + '까지 ' + dur(q.e));
-        out.push(dur(q.a) + ' + ' + dur(q.e) + ' = ' + dur(q.ans) + (hm(q.a)[1] + hm(q.e)[1] >= 60 ? ' (60분 = 1시간으로 올려요)' : ''));
-      } else {
-        out.push(dur(q.len) + ' − ' + dur(q.a) + ' = ' + dur(q.b) + ' — 밤 12시 뒤로 ' + dur(q.b) + ' 더 날아요');
-        out.push('다음 날 ' + q.days[1] + ' 0시 + ' + dur(q.b) + ' = ' + clock24(q.t) + ' = ' + clock(q.t));
-      }
-      return out;
-    }
-    var from = q.kind === 'zone' && q.toCity ? '서울' : q.city, to = q.kind === 'zone' && q.toCity ? q.city : '서울';
-    var out2 = [];
-    if (q.kind === 'zone2') {
-      out2.push(date(q.refCity.mo, q.refCity.d) + ' ' + clock(q.refCity.t) + ' = ' + clock24(q.refCity.t) + ', 밤 12시까지 ' +
-        dur(DAY - q.refCity.t) + ', 그 뒤 ' + dur(q.ref.t) + ' → 서울이 ' + q.diff + '시간 빨라요');
-    }
-    var h = Math.floor(q.t / HOUR), sign = q.delta < 0 ? '−' : '+';
-    var raw = Math.floor((q.t + q.delta) / HOUR);
-    var step = from + ' ' + clock(q.t) + (isPm(q.t) ? ' = ' + clock24(q.t) : '') + ' → ' + h + '시 ' + sign + ' ' + q.diff + '시간';
-    if (raw < 0) step += ' — 뺄 수 없으니 하루 전으로: ' + (h + 24) + '시 − ' + q.diff + '시간 = ' + (raw + 24) + '시, 날짜는 하루 전';
-    else if (raw >= 24) step += ' = ' + raw + '시 — 24시를 넘으니 ' + raw + ' − 24 = ' + (raw - 24) + '시, 날짜는 하루 뒤';
-    else step += ' = ' + raw + '시';
-    out2.push(step);
-    out2.push(to + ': ' + date(q.r.mo, q.r.d) + ' ' + clock24(q.r.t) + ' = ' + clock(q.r.t));
-    return out2;
+    return steps(q).map(function (c) { return (c.no + ' ' + c.title + ': ' + c.says.join(' ')).replace(/<[^>]+>/g, ''); });
   }
 
   function hint(q) {
@@ -702,7 +667,7 @@
   }
 
   /** 날짜가 다른 두 도시의 시각 (gap2, zone2 풀이) — 밤 12시로 나누어 더한다 */
-  function nightFig(q, reveal) {
+  function nightFig(q, reveal, bare) {
     var c = q.refCity.t, s = DAY + q.ref.t;
     var lo = Math.floor(c / HOUR) - 1, hi = Math.max(Math.ceil(s / HOUR) + 1, lo + 8);
     return strip({
@@ -710,12 +675,12 @@
       cut: { t: DAY, cls: 'fl-mid', left: '← ' + date(q.refCity.mo, q.refCity.d), right: date(q.ref.mo, q.ref.d) + ' →' },
       pts: [{ t: c, lines: [q.city, clock(c)] }, { t: s, lines: ['서울', clock(q.ref.t)] }],
       segs: [{ a: c, b: DAY, text: reveal ? dur(DAY - c) : '?', cls: 'is-a' }, { a: DAY, b: s, text: reveal ? dur(q.ref.t) : '?', cls: 'is-b' }],
-      note: reveal ? dur(DAY - c) + ' + ' + dur(q.ref.t) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요' : ''
+      note: reveal && !bare ? dur(DAY - c) + ' + ' + dur(q.ref.t) + ' = ' + q.diff + '시간 → 서울이 ' + q.diff + '시간 빨라요' : ''
     });
   }
 
   /** 시차만큼 앞뒤로 옮기기 (zone, zone2 풀이) — 밤 12시를 넘으면 둘째 줄에 전날에 이어 센 수(25, 26, …) */
-  function shiftFig(q) {
+  function shiftFig(q, bare) {
     var from = q.t, to = q.t + q.delta;
     var fromName = q.kind === 'zone' && q.toCity ? '서울' : q.city, toName = fromName === '서울' ? q.city : '서울';
     var lo = Math.floor(Math.min(from, to) / HOUR) - 1, hi = Math.ceil(Math.max(from, to) / HOUR) + 1;
@@ -735,7 +700,7 @@
     o.plus = [];
     for (var h = cut + 1; h <= late; h++) o.plus.push([h, String(h - cut + 24)]);
     var H = late - cut;
-    o.note = to < 0 ? H + '시를 전날에 이어 세면 ' + (H + 24) + '시 → ' + (H + 24) + '시 − ' + q.diff + '시간 = ' + Math.floor(mod(to) / HOUR) + '시'
+    if (!bare) o.note = to < 0 ? H + '시를 전날에 이어 세면 ' + (H + 24) + '시 → ' + (H + 24) + '시 − ' + q.diff + '시간 = ' + Math.floor(mod(to) / HOUR) + '시'
       : Math.floor(from / HOUR) + '시 + ' + q.diff + '시간 = ' + late + '시 → 다음 날 ' + H + '시';
     return strip(o);
   }
@@ -752,10 +717,247 @@
     var cells = function (r, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; };
     var html = rows.length ? '<table class="qt fl-tab"><caption>' + (reveal ? '서울이 ' + q.diff + '시간 빨라요' : '같은 순간') + '</caption>' +
       rows.map(function (r) { return cells(r); }).join('') + '</table>' : '';
-    // 풀이에는 표마다 그 아래에 시간 띠를 붙인다
-    if (reveal && q.kind === 'zone2') html += nightFig(q, true);
+    // 풀이의 시간 띠는 그림 풀이(explain)의 장 안에 둔다
     return html + '<table class="qt fl-tab">' + (rows.length ? '<caption>지금</caption>' : '') + cells([from, date(q.mo, q.d) + ' ' + clock(q.t)]) +
-      cells([to, reveal ? answerText(q) : '?'], 'last') + '</table>' + (reveal ? shiftFig(q) : '');
+      cells([to, reveal ? answerText(q) : '?'], 'last') + '</table>';
+  }
+
+  // ------------------------------------------------------------------ 그림 풀이
+
+  var UNIT = { mo: '월', d: '일', h: '시', m: '분', s: '초' };
+  var DUR = { h: '시간' };   // 걸린 시간은 시 자리를 '시간'으로
+
+  function hr(v) { return Math.floor(v / HOUR); }
+  function parts(v) { var p = hms(v); return { h: p[0], m: p[1], s: p[2] }; }
+
+  /** {h: 2, m: 5} → 2시간 5분 (cols 순서, 빈 자리는 건너뛴다) */
+  function calcText(cols, vals, u) {
+    return cols.filter(function (c) { return vals[c] != null; })
+      .map(function (c) { return vals[c] + ((u && u[c]) || UNIT[c]); }).join(' ');
+  }
+
+  /**
+   * 세로셈 (HTML 표). 자리마다 수 칸과 단위 칸을 두고, 받아내림·받아올림은 위 수 위에 작게 쓴다.
+   *   cols        자리 순서 — 'mo' 월, 'd' 일, 'h' 시, 'm' 분, 's' 초
+   *   a, b, r     위 수, 아래 수, 답 — {자리: 수}. 없는 자리는 비운다
+   *   ua, ub, ur  단위 {자리: 글}. 빠진 자리는 UNIT (걸린 시간은 DUR)
+   *   op          '−' 또는 '+'
+   *   lend        받아내림 {자리: 새 수} — 원래 수에는 빗금을 긋는다
+   *   carry       받아올림 {자리: 1}
+   */
+  function calc(o) {
+    var cols = o.cols, lend = o.lend || {}, carry = o.carry || {};
+    var row = function (cls, head, vals, u) {
+      return '<tr class="' + cls + '"><th>' + head + '</th>' + cols.map(function (c) {
+        var v = vals[c];
+        if (v == null) return '<td></td><td></td>';
+        return '<td class="n">' + (cls === 'is-top' && lend[c] != null ? '<s>' + v + '</s>' : v) + '</td>' +
+          '<td class="u">' + ((u && u[c]) || UNIT[c]) + '</td>';
+      }).join('') + '</tr>';
+    };
+    var marked = cols.some(function (c) { return lend[c] != null || carry[c] != null; });
+    var mark = '<tr class="is-mark"><th></th>' + cols.map(function (c) {
+      if (lend[c] != null) return '<td class="n is-lend">' + lend[c] + '</td><td></td>';
+      if (carry[c] != null) return '<td class="n is-carry">' + carry[c] + '</td><td></td>';
+      return '<td></td><td></td>';
+    }).join('') + '</tr>';
+    var aria = calcText(cols, o.a, o.ua) + ' ' + o.op + ' ' + calcText(cols, o.b, o.ub) + ' = ' + calcText(cols, o.r, o.ur);
+    return '<table class="fl-calc" aria-label="' + aria + '">' + (marked ? mark : '') +
+      row('is-top', '', o.a, o.ua) + row('is-bot', o.op, o.b, o.ub) + row('is-res', '', o.r, o.ur) + '</table>';
+  }
+
+  /** 24시 − 출발 시각. 분이 있으면 24시를 23시 60분으로 받아내린다 */
+  function calcToMidnight(v) {
+    var p = parts(v);
+    if (!p.m) return calc({ cols: ['h'], a: { h: 24 }, b: { h: p.h }, r: { h: 24 - p.h }, ur: DUR, op: '−' });
+    return calc({ cols: ['h', 'm'], a: { h: 24, m: 0 }, b: { h: p.h, m: p.m }, r: { h: 23 - p.h, m: 60 - p.m }, ur: DUR, op: '−',
+      lend: { h: 23, m: 60 } });
+  }
+
+  /** 오전 시각 − 0시: 밤 12시(0시)부터 세면 시각이 곧 걸린 시간 */
+  function calcFromMidnight(v) {
+    var p = parts(v);
+    return calc({ cols: p.m ? ['h', 'm'] : ['h'], a: { h: p.h, m: p.m }, b: { h: 0, m: 0 }, r: { h: p.h, m: p.m }, ur: DUR, op: '−' });
+  }
+
+  /** 걸린 시간끼리 더하기·빼기. 분끼리 60이 넘으면 받아올리고, 모자라면 1시간을 60분으로 받아내린다 */
+  function calcDur(x, y, op) {
+    var X = parts(x), Y = parts(y), R = parts(op === '+' ? x + y : x - y);
+    var o = { cols: X.m || Y.m || R.m ? ['h', 'm'] : ['h'], a: X, b: Y, r: R, ua: DUR, ub: DUR, ur: DUR, op: op };
+    if (op === '+' && X.m + Y.m >= 60) o.carry = { h: 1 };
+    if (op === '−' && X.m < Y.m) o.lend = { h: X.h - 1, m: X.m + 60 };
+    return calc(o);
+  }
+
+  /** 날짜까지 쓴 시각 ± 시차. 0시 아래로 가면 1일을 24시간으로 받아내리고, 24시를 넘으면 1일로 받아올린다 */
+  function calcShift(q) {
+    var A = parts(q.t), R = parts(q.r.t), raw = A.h + q.delta / HOUR;
+    A.mo = q.mo; A.d = q.d; R.mo = q.r.mo; R.d = q.r.d;
+    var o = { cols: ['mo', 'd', 'h', 'm', 's'], a: A, b: { h: q.diff }, ub: DUR, r: R, op: q.delta < 0 ? '−' : '+' };
+    if (raw < 0) o.lend = { d: q.d - 1, h: A.h + 24 };
+    if (raw >= 24) o.carry = { d: 1 };
+    return calc(o);
+  }
+
+  /**
+   * 오전·오후 → 24시간제 표 (HTML). 위 줄은 시계의 수 1~11, 오전 줄은 그대로, 오후 줄은 12를 더한 수.
+   * marks [{t, cls}] 의 시각이 있는 칸을 칠한다 (is-a 주황, is-b 초록, is-c 보라). 0시·12시는 문제에 안 나와 표에도 없다.
+   */
+  function ampm(marks) {
+    var at = function (pm, h) {
+      var m = marks.filter(function (k) { return isPm(k.t) === pm && h12(k.t) === h; })[0];
+      return m ? m.cls : '';
+    };
+    var hs = [];
+    for (var h = 1; h <= 11; h++) hs.push(h);
+    var head = '<tr class="is-head"><th></th>' + hs.map(function (h) {
+      var c = at(0, h) || at(1, h);
+      return '<td' + (c ? ' class="' + c + '"' : '') + '>' + h + '</td>';
+    }).join('') + '</tr>';
+    var line = function (pm) {
+      return '<tr><th>' + (pm ? '오후<small>+12</small>' : '오전') + '</th>' + hs.map(function (h) {
+        var c = at(pm, h);
+        return '<td' + (c ? ' class="is-on ' + c + '"' : '') + '>' + (h + 12 * pm) + '</td>';
+      }).join('') + '</tr>';
+    };
+    return '<table class="fl-ampm" aria-label="오전·오후 시각과 24시간제: ' +
+      marks.map(function (k) { return clock(k.t) + ' = ' + clock24(k.t); }).join(', ') + '">' +
+      '<caption>시계의 수 → 24시간제</caption>' + head + line(0) + line(1) + '</table>';
+  }
+
+  /** 시간 띠는 한 줄을 다 쓰고, 그 아래로 세로셈·표가 나란히 온다 */
+  function wide(html) { return '<div class="fl-wide">' + html + '</div>'; }
+
+  function chip(name, cls) { return '<span class="fl-chip ' + cls + '">' + name + '</span>'; }
+
+  /** 오전·오후 시각 → 24시간제 한 줄 */
+  function to24Say(name, cls, t) {
+    return chip(name, cls) + ' ' + clock(t) + ' → <b>' + clock24(t) + '</b>' +
+      (isPm(t) ? ' (오후는 12를 더해요: ' + h12(t) + ' + 12 = ' + hr(t) + ')' : ' (오전은 그대로)');
+  }
+
+  /** 24시간제 → 오전·오후 한 줄 */
+  function from24Say(t) {
+    return josa(clock24(t), '은', '는') + (isPm(t) ? ' 오후 줄에 있어요: ' + hr(t) + ' − 12 = ' + h12(t) + ' → <b>' + clock(t) + '</b>'
+      : ' 오전 줄에 있어요 → <b>' + clock(t) + '</b>');
+  }
+
+  /**
+   * 그림 풀이 — 풀이 줄과 짝을 이루는 장들. [{no, title, cls, figs: [HTML], says: [HTML], lines, fix}]
+   *   no     1, 2, 3 은 풀이 줄 번호 (같은 날 시차는 두 줄을 한 장에 '1·2'), '먼저'는 시각을 24시간제로 바꾸는 준비
+   *   cls    시간 띠의 같은 구간과 같은 색 (is-a 주황, is-b 초록, is-d 파랑, is-n 회색)
+   *   lines  이 장이 풀어 주는 풀이 줄, fix 이 장에서 짚을 진단 — 틀린 곳의 도움말을 붙일 장을 고른다 (fix 가 먼저)
+   */
+  function steps(q) {
+    var card = function (no, title, cls, figs, says, lines, fix) {
+      return { no: no, title: title, cls: cls, figs: figs, says: says, lines: lines || [], fix: fix || [] };
+    };
+    var lendSay = function (v) {
+      return hm(v)[1] ? ' 0분에서 ' + hm(v)[1] + '분을 뺄 수 없으니 24시를 <b>23시 60분</b>으로 바꿔 빼요.' : '';
+    };
+    var sumSay = function (a, b) {
+      var m = hm(a)[1] + hm(b)[1];
+      return m >= 60 ? '분끼리 ' + hm(a)[1] + ' + ' + hm(b)[1] + ' = ' + m + '분 → <b>60분 = 1시간</b>을 시간 자리로 올려요.'
+        : '분은 분끼리, 시간은 시간끼리 더해요.';
+    };
+    var toMid = function (title, v) {
+      return card('1', title, 'is-a', [calcToMidnight(v)], ['밤 12시는 <b>24시</b>예요. 24시에서 ' + josa(clock24(v), '을', '를') + ' 빼요.' + lendSay(v)], [0]);
+    };
+
+    if (q.kind === 'span') {
+      return [
+        card('먼저', '두 시각을 24시간제로', 'is-n', [ampm([{ t: q.s, cls: 'is-a' }, { t: q.e, cls: 'is-b' }])],
+          [to24Say('출발', 'is-a', q.s), to24Say('도착', 'is-b', q.e)], [], ['noPm', 'addTwelve']),
+        toMid('출발 → 밤 12시', q.s),
+        card('2', '밤 12시 → 도착', 'is-b', [calcFromMidnight(q.e)],
+          ['밤 12시는 다음 날 <b>0시</b>예요. 0시부터 세면 도착 시각 ' + josa(clock24(q.e), '이', '가') + ' 곧 걸린 시간이에요.'], [1]),
+        card('3', '두 시간을 더해요', 'is-d', [calcDur(q.a, q.e, '+')],
+          [sumSay(q.a, q.e), '비행기를 탄 시간은 <b>' + dur(q.ans) + '</b>' + (jong(dur(q.ans)) ? '이에요.' : '예요.')], [2])
+      ];
+    }
+    if (q.kind === 'arrive') {
+      var lenM = hm(q.len)[1], aM = hm(q.a)[1];
+      return [
+        card('먼저', '출발 시각을 24시간제로', 'is-n', [ampm([{ t: q.s, cls: 'is-a' }])], [to24Say('출발', 'is-a', q.s)], [], ['noPm']),
+        toMid('출발 → 밤 12시', q.s),
+        card('2', '밤 12시 뒤에 더 나는 시간', 'is-b', [calcDur(q.len, q.a, '−')],
+          ['전체 ' + dur(q.len) + ' 가운데 밤 12시 전에 ' + dur(q.a) + ' 날았어요. 남은 시간은 빼서 구해요.' +
+            (lenM < aM ? ' ' + lenM + '분에서 ' + aM + '분을 뺄 수 없으니 1시간을 <b>60분</b>으로 바꿔 빼요.' : '')], [1]),
+        card('3', '도착 요일과 시각', 'is-d', [calc({ cols: hm(q.b)[1] ? ['h', 'm'] : ['h'], a: { h: 0, m: 0 }, b: parts(q.b), ub: DUR, r: parts(q.t), op: '+' }),
+          ampm([{ t: q.t, cls: 'is-b' }])],
+        ['밤 12시를 지나면 다음 날이에요: ' + q.days[0] + ' → <b>' + q.days[1] + '</b>', '다음 날 0시부터 ' + dur(q.b) + ' 더 날아요. ' + from24Say(q.t)], [2])
+      ];
+    }
+    if (q.kind === 'gap') {
+      var c = q.refCity.t, s = q.ref.t;
+      return [
+        card('1·2', '두 시각을 24시간제로', 'is-n', [ampm([{ t: c, cls: 'is-a' }, { t: s, cls: 'is-b' }])],
+          [to24Say('서울', 'is-b', s), to24Say(q.city, 'is-a', c)], [0, 1]),
+        card('3', '24시간제로 바꾼 두 시각을 빼요', 'is-d',
+          [calc({ cols: hm(s)[1] ? ['h', 'm'] : ['h'], a: parts(s), b: parts(c), r: { h: q.diff, m: 0 }, ur: DUR, op: '−' })],
+          ['날짜가 같으니 서울 시각에서 ' + q.city + ' 시각을 바로 빼요.' + (hm(s)[1] ? ' 분은 똑같아서 시끼리만 빼면 돼요.' : ''),
+            '→ 서울이 <b>' + q.diff + '시간</b> 빨라요'], [2])
+      ];
+    }
+    if (q.kind === 'gap2') {
+      return [
+        card('먼저', '두 시각을 24시간제로', 'is-n', [ampm([{ t: q.s, cls: 'is-a' }, { t: q.e, cls: 'is-b' }])],
+          [to24Say(q.city, 'is-a', q.s), to24Say('서울', 'is-b', q.e),
+            '날짜가 하루 달라요(' + date(q.refCity.mo, q.refCity.d) + ' → ' + date(q.ref.mo, q.ref.d) + '). 밤 12시를 기준으로 나누어 세요.'],
+          [], ['noPm', 'addTwelve']),
+        toMid(q.city + ' → 밤 12시', q.s),
+        card('2', '밤 12시 → 서울', 'is-b', [calcFromMidnight(q.e)],
+          ['밤 12시는 다음 날 <b>0시</b>예요. 0시부터 서울 ' + clock(q.e) + '까지 ' + josa(dur(q.e), '이에요', '예요') + '.'], [1]),
+        card('3', '두 시간을 더해요', 'is-d', [calcDur(q.a, q.e, '+')], [sumSay(q.a, q.e), '→ 서울이 <b>' + q.diff + '시간</b> 빨라요'], [2])
+      ];
+    }
+
+    // zone, zone2 — 시차만큼 옮기고 오전·오후로
+    var from = q.kind === 'zone' && q.toCity ? '서울' : q.city;
+    var H0 = hr(q.t), raw = H0 + q.delta / HOUR;
+    var way = q.delta < 0
+      ? '서울이 ' + q.diff + '시간 빠르니 ' + josa(q.city, '은', '는') + ' ' + q.diff + '시간 늦어요 → <b>' + q.diff + '시간 빼요</b>.'
+      : '서울이 ' + q.diff + '시간 빠르니 서울은 ' + q.city + '보다 ' + q.diff + '시간 뒤예요 → <b>' + q.diff + '시간 더해요</b>.';
+    var over = raw < 0
+      ? H0 + '시에서 ' + q.diff + '시간을 뺄 수 없으니 <b>1일을 24시간</b>으로 내려요: ' + q.d + '일 ' + H0 + '시 = ' + (q.d - 1) + '일 ' + (H0 + 24) + '시'
+      : raw >= 24 ? '시끼리 ' + H0 + ' + ' + q.diff + ' = ' + raw + ' → <b>24시간을 1일</b>로 올려요: ' + raw + '시 = 1일 ' + (raw - 24) + '시'
+        : '0시와 24시 사이라 날짜는 그대로예요.';
+    var shiftTitle = q.diff + '시간 ' + (q.delta < 0 ? '빼요' : '더해요');
+    var backSays = [from24Say(q.r.t) + (q.r.d !== q.d ? ' — 날짜는 ' + date(q.r.mo, q.r.d) : '')];
+    if (q.kind === 'zone') {
+      return [
+        card('먼저', from + ' 시각을 24시간제로', 'is-n', [ampm([{ t: q.t, cls: 'is-a' }])], [to24Say(from, 'is-a', q.t)]),
+        card('1', shiftTitle, 'is-d', [wide(shiftFig(q, true)), calcShift(q)], [way, over], [0], ['wrongWay', 'absDiff', 'sameDate']),
+        card('2', '오전·오후로 써요', 'is-b', [ampm([{ t: q.r.t, cls: 'is-b' }])], backSays, [1], ['ampm', 'h24'])
+      ];
+    }
+    var rc = q.refCity.t;
+    return [
+      card('먼저', '시각을 모두 24시간제로', 'is-n', [ampm([{ t: rc, cls: 'is-a' }, { t: q.ref.t, cls: 'is-b' }, { t: q.t, cls: 'is-c' }])],
+        [to24Say(q.city, 'is-a', rc), to24Say('서울', 'is-b', q.ref.t), to24Say('지금 ' + q.city, 'is-c', q.t)]),
+      card('1', '시차 알아내기', 'is-d', [wide(nightFig(q, true, true)), calcToMidnight(rc), calcDur(DAY - rc, q.ref.t, '+')],
+        [josa(q.city, '이', '가') + ' 하루 전이라 밤 12시를 기준으로 나누어 세요.' + lendSay(rc), sumSay(DAY - rc, q.ref.t),
+          '→ 서울이 <b>' + q.diff + '시간</b> 빨라요'], [0]),
+      card('2', '지금 시각에 ' + shiftTitle, 'is-d', [wide(shiftFig(q, true)), calcShift(q), ampm([{ t: q.r.t, cls: 'is-b' }])],
+        [way, over].concat(backSays), [1])
+    ];
+  }
+
+  /** 풀고 난 뒤의 그림 풀이 (HTML). 틀렸으면 처음 틀린 곳을 풀어 주는 장에 도움말을 붙인다 */
+  function explain(q, res, value) {
+    var cards = steps(q), at = -1;
+    if (res && !res.correct && value) {
+      cards.forEach(function (c, i) { if (at < 0 && c.fix.indexOf(res.mistake) >= 0) at = i; });
+      cards.forEach(function (c, i) { if (at < 0 && c.lines.indexOf(res.step) >= 0) at = i; });
+      if (at < 0) at = cards.length - 1;
+    }
+    return '<ol class="fl-steps">' + cards.map(function (c, i) {
+      return '<li class="fl-step ' + c.cls + (i === at ? ' is-wrong' : '') + '">' +
+        '<div class="fl-step-head"><span class="fl-no">' + c.no + '</span><span>' + c.title + '</span></div>' +
+        (c.figs.length ? '<div class="fl-figs">' + c.figs.join('') + '</div>' : '') +
+        c.says.map(function (x) { return '<p class="fl-say">' + x + '</p>'; }).join('') +
+        (i === at ? '<p class="fl-tipin">' + tip(q, value, res) + '</p>' : '') + '</li>';
+    }).join('') + '</ol><p class="fl-final">정답: <b>' + answerText(q) + '</b></p>';
   }
 
   return {
@@ -770,6 +972,8 @@
     inputKeys: inputKeys,
     answerText: answerText,
     solutionLines: solutionLines,
+    steps: steps,
+    explain: explain,
     hint: hint,
     parseNum: parseNum,
     grade: grade,
