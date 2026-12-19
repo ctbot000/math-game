@@ -93,20 +93,24 @@ A. 503690
 
 ### 단계
 
-처음에는 **천** 하나만 열려 있다. 한 단계에서 **3연속 정답**을 내면 다음 단계가 열린다.
-한 번이라도 틀리면 연속이 0으로 돌아간다. 진행 상황은 `localStorage`에 남는다.
+단계는 잠그지 않는다. 모든 단계를 처음부터 고를 수 있고, 한 단계에서 **3연속 정답**을 내면 그 단계 단추에
+초록 ✓(완료)가 붙는다. 한 번이라도 틀리면 연속이 0으로 돌아간다.
 
-| 단계 | 범위 | 열리는 조건 |
-| --- | --- | --- |
-| 천 | 100 ~ 9999 | 처음부터 열려 있음 |
-| 만 | 10000 ~ 99999 | 천에서 3연속 |
-| 십만~천만 | 100000 ~ 99999999 | 만에서 3연속 |
-| 억 | 1억 ~ 9999억 | 십만~천만에서 3연속 |
-| 조 | 1조 ~ 999조 | 억에서 3연속 |
-| 혼합 | 위 전체에서 무작위 | 조에서 3연속 |
+| 단계 | 범위 |
+| --- | --- |
+| 천 | 100 ~ 9999 |
+| 만 | 10000 ~ 99999 |
+| 십만~천만 | 100000 ~ 99999999 |
+| 억 | 1억 ~ 9999억 |
+| 조 | 1조 ~ 999조 |
+| 혼합 | 위 전체에서 무작위 |
 
-잠긴 단계는 🔒로 표시되고 누를 수 없다. 단계 설명 줄에 `연속 2/3 → 「억」 해금`처럼
-남은 개수가 실시간으로 보인다. 연속은 모드와 무관하게 쌓이므로 거꾸로·단위 개수 모드로도 해금할 수 있다.
+단계 설명 줄에 `연속 2/3 → ✓ 완료`처럼 남은 개수가 실시간으로 보이고, 완료하면 아직 안 한 다음 단계를
+알려 준다. 연속은 모드와 무관하게 쌓이므로 거꾸로·단위 개수 모드로도 완료할 수 있다.
+
+진행 상황은 `localStorage`의 `korean-number-game/v2`에 완료한 단계 이름(`done`)으로 남는다. 단계를 차례로
+열던 때의 기록(`…/v1`)이 있으면 처음 한 번 옮겨 온다. 열려 있던 마지막 단계 앞은 모두 3연속을 넘긴 단계라
+완료로 친다. v1 기록은 지우지 않는다. 완료 표시와 기록 옮기기는 모든 게임이 같다.
 
 문제는 자릿수를 먼저 정하고 한 자리씩 뽑는다. 각 자리는 25% 확률로 0이 되므로
 `1억 2만` 같은 "빈 자리 건너뛰기" 문제가 꾸준히 나온다.
@@ -173,8 +177,8 @@ KoreanNumber.subjectParticle('만'); // '이'   (조 -> '가')
 | 삼각형·사각형 | 직선 180° · 삼각형 180° · 사각형 360°로 모르는 각 구하기 | 숫자 |
 | 혼합 | 위 문제를 무작위로 | |
 
-모드(연습 · 도전 60초)와 단계 해금(한 단계에서 3연속 정답이면 다음 단계)은 숫자 읽기와 같다.
-진행 상황은 `localStorage`의 `angle-game/v1`에 남는다. 고르기 문제는 숫자 키 `1` `2` `3`으로도 답한다.
+모드(연습 · 도전 60초)와 완료 표시(한 단계에서 3연속 정답이면 ✓)는 숫자 읽기와 같다.
+진행 상황은 `localStorage`의 `angle-game/v2`에 남는다. 고르기 문제는 숫자 키 `1` `2` `3`으로도 답한다.
 
 ### 흔한 실수를 짚는다
 
@@ -234,7 +238,7 @@ Angle.equation(q);          // '180° − 50° − 70° = 60°'
 | 계단 | 1, 2, 3, 4, … | 1, 3, 6, 10, 15, … |
 | 모서리 계단 | 1, 3, 6, 10, … (1+2+…+k) | 1, 4, 10, 20, 35, … |
 
-모드·단계 해금은 다른 게임과 같다. 진행 상황은 `localStorage`의 `stack-game/v1`에 남는다.
+모드·완료 표시는 다른 게임과 같다. 진행 상황은 `localStorage`의 `stack-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -275,8 +279,8 @@ Stack.grade(q, {layers: [1, 5, 9, 16], total: 31}); // {correct: false, mistake:
 | 혼합 | 위 문제를 무작위로 | |
 
 분만 쓴 쪽(61~179분, 60의 배수 아님)과 시간·분·초가 모두 있는 쪽을 짝지어, 차가 5분~59분 59초가
-되게 만든다. 분만 쓴 쪽은 초가 0이라 빼다 보면 늘 받아내림이 생긴다. 모드·단계 해금은 다른 게임과 같고,
-진행 상황은 `localStorage`의 `time-game/v1`에 남는다.
+되게 만든다. 분만 쓴 쪽은 초가 0이라 빼다 보면 늘 받아내림이 생긴다. 모드·완료 표시는 다른 게임과 같고,
+진행 상황은 `localStorage`의 `time-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -323,7 +327,7 @@ Duration.grade(q, {pick: 1, m: 51, s: 54});             // {correct: false, pick
 작은 수 40~449, 차 12~399, 합 150~999. 장면은 마을 인구·학생 수·구슬·사과와 배·색종이·책·줄넘기이고,
 「더 많습니다」와 「더 적습니다」 두 가지로 묻는다. 학습지 3의 「어떤 두 수의 합은 933이고, 차는 285」
 (작은 수 `324`, 큰 수 `609`)처럼 장면 없이 수만 주는 문제도 섞인다 (`SumDiff.worksheetBare()`). 빼기가 들어가는 단계는 받아내림이 있는 뺄셈을 주로 낸다.
-진행 상황은 `localStorage`의 `sumdiff-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `sumdiff-game/v2`에 남는다.
 
 ### 세 사람 문제
 
@@ -377,7 +381,7 @@ SumDiff.worksheetThree();                     // 세 사람 학습지 문제 {ki
 
 가장 좋은 답은 규칙으로 만들지 않고 **모든 경우를 세어** 찾는다 (카드 10장이면 15만 가지 남짓, 수 ms).
 그래서 이웃한 숫자가 없는 카드(`0 1 3 5 7 9` → 차 104)처럼 규칙이 그대로 통하지 않는 경우도 맞게 채점하고,
-답이 여럿이면 모두 보여 준다. 진행 상황은 `localStorage`의 `digit-game/v1`에 남는다.
+답이 여럿이면 모두 보여 준다. 진행 상황은 `localStorage`의 `digit-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -411,7 +415,7 @@ DigitCard.grade(DigitCard.worksheet(), [[3,4,5], [1,0,2]]);  // {correct: false,
 | 두 번 빼기 | 4-4 모양. 첫 문제는 학습지 그대로, 반쯤은 좌우를 뒤집어 ㉢~㉣을 묻기 |
 | 혼합 | 위 문제를 무작위로 |
 
-진행 상황은 `localStorage`의 `distance-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `distance-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -452,7 +456,7 @@ Distance.grade(Distance.worksheetChain(), {ans: 273});  // {correct: false, mist
 | 모두 더하기 | 7-2 모양. 첫 문제는 학습지 그대로 |
 | 혼합 | 위 문제를 무작위로 |
 
-진행 상황은 `localStorage`의 `consec-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `consec-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -492,7 +496,7 @@ Consec.grade(Consec.worksheetEven(), {ans: 339});  // {correct: false, mistake: 
 | 수 카드 | 8-4 모양. 첫 문제는 학습지 그대로 |
 | 혼합 | 위 문제를 무작위로 |
 
-진행 상황은 `localStorage`의 `near-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `near-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -535,7 +539,7 @@ Near.grade(Near.worksheet81(), {ans: 498});  // {correct: false, mistake: 'ideal
 `838 − 383 = 455`이지만 ㉡55는 355라서 안 되고, `949 − 494 = 455`만 맞는다 → **㉠ = 9, ㉡ = 4**.
 일의 자리만 맞는 후보를 답하면 「식 전체에 넣어 보라」고 짚는다.
 
-진행 상황은 `localStorage`의 `riddle-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `riddle-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -577,7 +581,7 @@ Riddle.grade(Riddle.worksheetPair(), {A: 4, B: 0});  // {correct: false, mistake
 약속한 기호 문제도 같은 「거꾸로 계산」이다: `781◆293 = 781 − 293 = 488`, `□ − 594 = 488`, `□ = 488 + 594 = 1082`.
 사진 속 풀이처럼 왼쪽 값 `488`에서 멈추면 「오른쪽도 이 값이 되게 하는 □를 구하라」고 짚는다.
 약속은 `㉠ − ㉡`이 대부분이고 `㉠ + ㉡`도 섞이며, □는 ◆ 왼쪽이나 오른쪽에 온다.
-진행 상황은 `localStorage`의 `wrongcalc-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `wrongcalc-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -613,7 +617,7 @@ WrongCalc.grade(WrongCalc.worksheetSymbol(), {ans: 488});  // {correct: false, m
 | 혼합 | 위 문제를 무작위로 |
 
 장면은 공책·필통, 사과·배, 동화책·필통의 무게와 연필·지우개, 컵케이크·우유의 값이다.
-진행 상황은 `localStorage`의 `bundle-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `bundle-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -661,7 +665,7 @@ Bundle.grade(Bundle.worksheet(), {ans: 500});  // {correct: false, mistake: 'not
 | 삼각형 | 5-2 모양. 첫 문제는 학습지 그대로, 가끔 가로가 세로의 3배 |
 | 혼합 | 위 문제를 무작위로 |
 
-진행 상황은 `localStorage`의 `overlap-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `overlap-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -699,7 +703,7 @@ Overlap.grade(Overlap.worksheet('side'), {ans: 5});  // {correct: false, mistake
 | 장 수 → 둘레 | 색종이 수로 몇째 도형인지 찾아 둘레 구하기 |
 | 혼합 | 위 문제를 무작위로 |
 
-진행 상황은 `localStorage`의 `stairs-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `stairs-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -732,7 +736,7 @@ Stairs.grade(Stairs.worksheet(), {ans: 8}); // {correct: false, mistake: 'gaveSt
 겹친 정사각형의 굵은 선은 계산 파일이 직접 정한다. 각 변을 반으로 나눠 다른 정사각형 안에 들어가는 조각은
 점선, 나머지는 굵은 선. 테스트가 2~5개일 때 굵은 조각이 `4k + 4`개인지 센다.
 
-진행 상황은 `localStorage`의 `perimeter-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `perimeter-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -766,7 +770,7 @@ Perim.grade(Perim.worksheet('wire'), {w: 5, h: 9});  // {correct: false, mistake
 만드는 문제는 답이 하나뿐이고(모든 경우 단계는 2~5가지), ㉠ 후보가 6개를 넘지 않는다.
 답을 내면 ㉠ 후보마다 몫과 ㉡을 적은 표가 나오고, 조건에 맞는 줄이 초록으로 칠해진다.
 
-진행 상황은 `localStorage`의 `quotient-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `quotient-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -797,7 +801,7 @@ Quot.answerText(Quot.worksheet('pairs'));      // '(1, 18), (3, 6), (9, 2)'
 (더 작음·더 큼·몇 배·합, 자리 수 빼기 단계는 빼기) 하나로 이루어진다. 앞의 두 조건에 맞는 수는 2~5개, 답은 하나뿐이다.
 답을 내면 앞의 두 조건에 맞는 수의 십·일의 자리를 적은 표가 나온다.
 
-진행 상황은 `localStorage`의 `conditions-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `conditions-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -827,7 +831,7 @@ Cond.grade(Cond.worksheet('two'), {ans: 28}); // {correct: false, mistake: 'cand
 만드는 문제는 나무·가로등·깃발, 둘레는 삼각형과 정사각형이다. 그림은 학습지처럼 처음 두 그루와
 마지막 한 그루만 그리고, 답을 내면 모두 그린다.
 
-진행 상황은 `localStorage`의 `spacing-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `spacing-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -857,7 +861,7 @@ Gap.grade(Gap.worksheet('loop'), {ans: 13});  // {correct: false, mistake: 'plus
 그림은 처음 직사각형을 비율대로 그린다. 정사각형 문제는 학습지처럼 첫 정사각형만 점선으로, 답을 내면 모두.
 작은 직사각형 문제는 줄 수를 세야 하니 처음부터 모두 그린다.
 
-진행 상황은 `localStorage`의 `cut-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `cut-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -889,7 +893,7 @@ Cut.grade(Cut.worksheet('rest'), {ans: 72});  // {correct: false, mistake: 'used
 
 3학년 1학기 나눗셈은 곱셈구구 안이라 만드는 문제는 모두 나누어떨어지고 몫이 한 자리 수다.
 
-진행 상황은 `localStorage`의 `divword-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `divword-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -923,7 +927,7 @@ Divw.grade(Divw.worksheet('fold'), {ans: 14});     // {correct: false, mistake: 
 문제의 분모 그대로 쓰는 것이 기본이고, 값이 같은 다른 진분수 꼴도 정답으로 받는다. 가분수 그대로는 오답이다.
 식은 분수를 위아래로 쌓아 그리고, 풀이 글 속 `3 4/5`도 분수 꼴로 보인다.
 
-진행 상황은 `localStorage`의 `fraceq-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `fraceq-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -953,7 +957,7 @@ Frac.grade(Frac.worksheet('borrow', 0), {w: 2, n: 3, den: 5});  // {correct: fal
 풀이는 법칙 이름과 함께 양쪽 식을 한 단계씩 계산해 값이 같음을 보인다
 (`(20 + 10) × 3 = 30 × 3 = 90`, `20 × 3 + 10 × 3 = 60 + 30 = 90`).
 
-진행 상황은 `localStorage`의 `laws-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `laws-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -984,7 +988,7 @@ Laws.grade(Laws.worksheet('distL'), {x: 60});        // {correct: false, mistake
 한 장의 길이는 몇십으로 내서 `50 × 8 = 400`처럼 곱셈으로 되짚는다. 그림은 앞의 세 장과 「…」이고 길이마다
 점선 호로 범위를 보인다. 겹친 곳은 진하게 칠한다.
 
-진행 상황은 `localStorage`의 `tape-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `tape-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1016,7 +1020,7 @@ Tape.grade(Tape.worksheet('rect'), {ans: 30});      // {correct: false, mistake:
 3학년 1학기라 나눗셈은 구구단 안에서만: 틀린 문제는 9개까지, 낮아지는 점수는 9점까지. 풀이 끝에
 `41 × 4 − 9 × 1 = 155`로 확인한다.
 
-진행 상황은 `localStorage`의 `quiz-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `quiz-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1047,7 +1051,7 @@ Quiz.grade(Quiz.worksheet('guide'), {all: 4, b: 1, c: 2, drop: 1, score: 155, di
 더하면 1을 넘어 자연수로 올려야 하는 것만 낸다. 답은 자연수 칸과 분수 칸에 쓰고, 답이 자연수면 분수 칸은
 비워 둔다. 약분한 꼴도 정답으로 받는다.
 
-진행 상황은 `localStorage`의 `beat-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `beat-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1075,7 +1079,7 @@ Beat.grade(Beat.worksheet('dot', 0), {w: 2, n: 16, den: 16});  // {correct: fals
 3학년 1학기라 나눗셈은 구구단 안에서만 하고, 넘으면 곱셈으로 맞춰 본다(`48 × □ = 240`). 마술 상자는 넣은 수와
 나온 수 표를, 남는 돈은 장 수마다 두 값과 차이를 적은 표를 함께 보인다.
 
-진행 상황은 `localStorage`의 `mulword-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `mulword-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1105,7 +1109,7 @@ Mulw.grade(Mulw.worksheet('box'), {two: 6, one: 3, off: 1, ans: 25});   // {corr
 고른다. 아래 화살표는 위 화살표 둘을 건너고 1만 배를 넘지 않는다. 시간 문제는 초·분·시간·일 사슬에 아래 화살표
 하나(초 → 시간, 분 → 일, 초 → 일)를 붙인다.
 
-진행 상황은 `localStorage`의 `unitrel-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `unitrel-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1139,7 +1143,7 @@ Unitr.grade(Unitr.worksheet('time', 0), {a0: 60, a1: 60, a2: 60});  // {correct:
 시계는 SVG로 그린다 (짧은바늘 시, 긴바늘 분, 가는 바늘 초). 무작위 문제는 대개 받아올림·받아내림이 생기게 고른다.
 겹친 테이프는 같은 테이프 여러 장을 일정하게 겹치는 `tape.html`과 셈이 달라(두 장, cm·mm) 여기에 두었다.
 
-진행 상황은 `localStorage`의 `lentime-game/v1`에 남는다.
+진행 상황은 `localStorage`의 `lentime-game/v2`에 남는다.
 
 ### 흔한 실수를 짚는다
 
@@ -1199,12 +1203,9 @@ Lent.grade(Lent.worksheet('day', 0), {pm: 7, h: 0, m: 44});  // {correct: false,
 무작위 시차 문제는 대개 날짜가 바뀌게 고르고, 오전 0시·낮 12시처럼 헷갈리는 시각은 내지 않는다. 시차는 여름 기준(런던 8시간,
 뉴욕 13시간 …)이다. 같은 날 시차는 대개 오전·오후가 다른 두 시각을 고르고, 두 시차 단계는 5시간 넘게 차이 나는 도시만 쓴다.
 
-이 게임은 단계를 잠그지 않는다. 모든 단계를 처음부터 고를 수 있고, 한 단계에서 3연속 정답을 내면 그 단계 단추에 초록 ✓(완료)가
-붙는다. 단계 설명 줄에 `연속 2/3 → ✓ 완료`처럼 남은 개수가 보이고, 완료하면 아직 안 한 다음 단계를 알려 준다.
-
-진행 상황은 `localStorage`의 `flight-game/v2`에 완료한 단계 이름(`done`)으로 남는다. 단계를 차례로 열던 때의 기록
-(`flight-game/v1`)이 있으면 처음 한 번 옮겨 온다. 열려 있던 마지막 단계 앞은 모두 3연속을 넘긴 단계라 완료로 치되, 나중에
-끼워 넣은 같은 날 시차·밤을 넘긴 시차는 그 기록을 옮기며 저절로 열렸을 수 있어 비워 둔다. v1 기록은 지우지 않는다.
+완료 표시(3연속 정답이면 ✓)는 다른 게임과 같고, 진행 상황은 `localStorage`의 `flight-game/v2`에 남는다. 단계를 차례로
+열던 때의 기록(`flight-game/v1`)을 옮겨 올 때, 나중에 끼워 넣은 같은 날 시차·밤을 넘긴 시차는 그 기록을 옮기며 저절로 열렸을 수
+있어 완료로 치지 않는다. 다른 게임은 새 단계를 늘 혼합 바로 앞에 넣어서 이런 일이 없다.
 
 ### 흔한 실수를 짚는다
 

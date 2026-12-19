@@ -3,9 +3,10 @@
   'use strict';
 
   var K = window.KoreanNumber;
-  var STORE_KEY = 'korean-number-game/v1';
+  var STORE_KEY = 'korean-number-game/v2';
+  var OLD_KEY = 'korean-number-game/v1';   // 단계를 차례로 열던 때의 기록. v2가 없을 때 한 번 옮겨 온다.
   var CHALLENGE_SECONDS = 60;
-  var UNLOCK_STREAK = 3;   // 한 단계에서 이만큼 연속으로 맞히면 다음 단계가 열린다
+  var DONE_STREAK = 3;   // 한 단계에서 이만큼 연속으로 맞히면 그 단계에 완료 표시(✓)를 단다
 
   var LEVELS = [
     { id: 'l1', label: '천', hint: '100 ~ 9999 — 십·백·천 자리 익히기', min: 3, max: 4 },
@@ -38,7 +39,7 @@
   var state = {
     mode: 'practice',
     levelId: 'l1',
-    unlocked: 0,          // 열려 있는 마지막 단계의 LEVELS 인덱스
+    done: {},             // 완료 표시를 단 단계 id → true. 단계는 모두 열려 있다.
     spaced: false,
     alwaysPlaces: false,
     sound: true,
@@ -58,11 +59,20 @@
 
   // ------------------------------------------------------------------ 저장
 
+  function hasLevel(id) { return LEVELS.some(function (l) { return l.id === id; }); }
+
+  /** 예전 기록(v1)은 「여기까지 열림」 번호 하나만 남겼다. 그 앞 단계는 모두 3연속 정답을 넘긴 단계라 완료로 옮긴다. */
+  function doneFromV1(saved) {
+    var upTo = Math.max(0, Math.min(LEVELS.length - 1, saved.unlocked | 0));
+    return LEVELS.slice(0, upTo).map(function (l) { return l.id; });
+  }
+
   function loadPrefs() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return;
-      var saved = JSON.parse(raw);
+      var old = raw ? null : localStorage.getItem(OLD_KEY);
+      if (!raw && !old) return;
+      var saved = JSON.parse(raw || old);
       ['mode', 'levelId', 'spaced', 'alwaysPlaces', 'sound'].forEach(function (k) {
         if (saved[k] !== undefined) state[k] = saved[k];
       });
@@ -70,10 +80,11 @@
         state.best.streak = saved.best.streak || 0;
         state.best.challenge = saved.best.challenge || 0;
       }
-      state.unlocked = Math.max(0, Math.min(LEVELS.length - 1, saved.unlocked | 0));
-      if (!LEVELS.some(function (l) { return l.id === state.levelId; })) state.levelId = LEVELS[0].id;
-      // 아직 잠긴 단계가 저장돼 있으면 열려 있는 마지막 단계로 되돌린다.
-      if (levelIndex(state.levelId) > state.unlocked) state.levelId = LEVELS[state.unlocked].id;
+      // 단계가 중간에 늘어도 표시가 밀리지 않게 이름으로 기억한다
+      (raw ? (Array.isArray(saved.done) ? saved.done : []) : doneFromV1(saved)).forEach(function (id) {
+        if (hasLevel(id)) state.done[id] = true;
+      });
+      if (!hasLevel(state.levelId)) state.levelId = LEVELS[0].id;
       if (!MODE_PROMPT[state.mode]) state.mode = 'practice';
     } catch (e) { /* 저장값이 깨졌으면 기본값으로 시작한다 */ }
   }
@@ -81,7 +92,8 @@
   function savePrefs() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        mode: state.mode, levelId: state.levelId, unlocked: state.unlocked,
+        mode: state.mode, levelId: state.levelId,
+        done: LEVELS.map(function (l) { return l.id; }).filter(function (id) { return state.done[id]; }),
         spaced: state.spaced, alwaysPlaces: state.alwaysPlaces,
         sound: state.sound, best: state.best
       }));
@@ -101,7 +113,7 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       var freqs = kind === 'good' ? [659.25, 987.77]
         : kind === 'bad' ? [233.08, 185.00]
-          : kind === 'unlock' ? [523.25, 659.25, 783.99, 1046.50]
+          : kind === 'complete' ? [523.25, 659.25, 783.99, 1046.50]
             : [523.25];
       var now = audioCtx.currentTime;
       freqs.forEach(function (f, i) {
@@ -130,16 +142,17 @@
 
   function levelById(id) { return LEVELS[levelIndex(id)]; }
 
-  /** 단계 설명 + 다음 단계 해금까지 남은 연속 정답 수 */
+  /** 단계 설명 + 완료까지 남은 연속 정답 수 */
   function levelHintText() {
-    var idx = levelIndex(state.levelId);
-    var text = LEVELS[idx].hint;
-    if (idx + 1 >= LEVELS.length) return text + ' · 마지막 단계';
-    if (idx + 1 > state.unlocked) {
-      return text + ' · 연속 ' + Math.min(state.streak, UNLOCK_STREAK) + '/' + UNLOCK_STREAK +
-        ' → 「' + LEVELS[idx + 1].label + '」 해금';
-    }
-    return text + ' · 「' + LEVELS[idx + 1].label + '」 열림';
+    var lv = LEVELS[levelIndex(state.levelId)];
+    if (state.done[lv.id]) return lv.hint + ' · ✓ 완료한 단계';
+    return lv.hint + ' · 연속 ' + Math.min(state.streak, DONE_STREAK) + '/' + DONE_STREAK + ' → ✓ 완료';
+  }
+
+  /** 방금 완료한 단계 다음으로 해 볼 단계: 뒤쪽에서 먼저, 없으면 앞쪽에서 아직 안 한 단계 */
+  function nextUndone(idx) {
+    var order = LEVELS.slice(idx + 1).concat(LEVELS.slice(0, idx));
+    return order.filter(function (l) { return !state.done[l.id]; })[0] || null;
   }
 
   function randomInt(n) { return Math.floor(Math.random() * n); }
@@ -267,13 +280,21 @@
 
   function syncLevels() {
     Array.prototype.forEach.call(el.levelGroup.children, function (b, i) {
-      var locked = i > state.unlocked;
-      b.disabled = locked;
-      b.textContent = (locked ? '🔒 ' : '') + LEVELS[i].label;
-      b.setAttribute('aria-pressed', String(LEVELS[i].id === state.levelId));
-      b.title = locked
-        ? '「' + LEVELS[i - 1].label + '」 단계에서 ' + UNLOCK_STREAK + '연속 정답이면 열려요'
-        : LEVELS[i].hint;
+      var lv = LEVELS[i];
+      var done = !!state.done[lv.id];
+      b.textContent = '';
+      if (done) {
+        var mark = document.createElement('span');
+        mark.className = 'stage-done';
+        mark.textContent = '✓';
+        mark.setAttribute('aria-hidden', 'true');
+        b.appendChild(mark);
+      }
+      b.appendChild(document.createTextNode(lv.label));
+      b.classList.toggle('is-done', done);
+      b.setAttribute('aria-label', lv.label + (done ? ', 완료' : ''));
+      b.setAttribute('aria-pressed', String(lv.id === state.levelId));
+      b.title = lv.hint + (done ? ' · 완료' : ' · ' + DONE_STREAK + '연속 정답이면 완료');
     });
     el.levelHint.textContent = levelHintText();
   }
@@ -297,7 +318,7 @@
     el.statAccuracy.textContent = state.asked
       ? Math.round((state.correct / state.asked) * 100) + '%'
       : '—';
-    el.levelHint.textContent = levelHintText();   // 해금까지 남은 연속 정답 수도 여기서 갱신
+    el.levelHint.textContent = levelHintText();   // 완료까지 남은 연속 정답 수도 여기서 갱신
 
     if (state.mode === 'challenge') {
       var left = state.phase === 'over' ? 0 : Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
@@ -413,7 +434,7 @@
     return table;
   }
 
-  function renderFeedback(allOk, gained, unlockedLevel) {
+  function renderFeedback(allOk, gained, doneLevel) {
     var v = state.current;
     var fb = el.feedback;
     fb.innerHTML = '';
@@ -429,12 +450,13 @@
     }
     fb.appendChild(verdict);
 
-    if (unlockedLevel) {
-      var unlock = document.createElement('div');
-      unlock.className = 'unlock';
-      unlock.textContent = '🔓 ' + UNLOCK_STREAK + '연속 정답! 「' + unlockedLevel.label +
-        '」 단계가 열렸어요.';
-      fb.appendChild(unlock);
+    if (doneLevel) {
+      var mark = document.createElement('div');
+      mark.className = 'unlock';
+      var next = nextUndone(levelIndex(doneLevel.id));
+      mark.textContent = '✅ ' + DONE_STREAK + '연속 정답! 「' + doneLevel.label + '」 단계 완료' +
+        (next ? ' — 다음은 「' + next.label + '」' : ' — 모든 단계를 완료했어요 🏆');
+      fb.appendChild(mark);
     }
 
     var line = document.createElement('div');
@@ -526,7 +548,7 @@
 
     state.asked++;
     var gained = 0;
-    var unlockedLevel = null;
+    var doneLevel = null;
     if (allOk) {
       state.correct++;
       state.streak++;
@@ -534,11 +556,10 @@
       state.score += gained;
       if (state.streak > state.best.streak) state.best.streak = state.streak;
 
-      // 이 단계에서 UNLOCK_STREAK 연속이면 다음 단계를 연다.
-      var idx = levelIndex(state.levelId);
-      if (state.streak >= UNLOCK_STREAK && idx + 1 < LEVELS.length && idx + 1 > state.unlocked) {
-        state.unlocked = idx + 1;
-        unlockedLevel = LEVELS[idx + 1];
+      // 이 단계에서 DONE_STREAK 연속이면 그 단계에 완료 표시를 단다
+      if (state.streak >= DONE_STREAK && !state.done[state.levelId]) {
+        state.done[state.levelId] = true;
+        doneLevel = LEVELS[levelIndex(state.levelId)];
         syncLevels();
       }
       savePrefs();
@@ -546,8 +567,8 @@
       state.streak = 0;
     }
 
-    beep(unlockedLevel ? 'unlock' : allOk ? 'good' : 'bad');
-    renderFeedback(allOk, gained, unlockedLevel);
+    beep(doneLevel ? 'complete' : allOk ? 'good' : 'bad');
+    renderFeedback(allOk, gained, doneLevel);
     renderPlaceTable(v);
     el.placeTable.hidden = false;
     el.btnSubmit.textContent = '다음 문제 →';
@@ -652,7 +673,7 @@
 
     el.levelGroup.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-level]');
-      if (!b || b.disabled || b.dataset.level === state.levelId) return;
+      if (!b || b.dataset.level === state.levelId) return;
       state.levelId = b.dataset.level;
       savePrefs();
       syncToggles();

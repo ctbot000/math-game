@@ -3,9 +3,10 @@
   'use strict';
 
   var S = window.Perim;
-  var STORE_KEY = 'perimeter-game/v1';
+  var STORE_KEY = 'perimeter-game/v2';
+  var OLD_KEY = 'perimeter-game/v1';   // 단계를 차례로 열던 때의 기록. v2가 없을 때 한 번 옮겨 온다.
   var CHALLENGE_SECONDS = 90;
-  var UNLOCK_STREAK = 3;   // 한 단계에서 이만큼 연속으로 맞히면 다음 단계가 열린다
+  var DONE_STREAK = 3;   // 한 단계에서 이만큼 연속으로 맞히면 그 단계에 완료 표시(✓)를 단다
 
   var STAGES = [
     { id: 'grid', label: '가장 큰 정사각형', hint: '한 변 18 cm 정사각형 25개로 만든 큰 정사각형 — 가장 큰 정사각형의 둘레는?' },
@@ -23,7 +24,7 @@
   var state = {
     mode: 'practice',
     stageId: STAGES[0].id,
-    unlocked: 0,          // 열려 있는 마지막 단계의 STAGES 인덱스
+    done: {},             // 완료 표시를 단 단계 id → true. 단계는 모두 열려 있다.
     sound: true,
     best: { streak: 0, challenge: 0 },
     phase: 'answer',      // answer | reveal | over
@@ -47,11 +48,20 @@
 
   // ------------------------------------------------------------------ 저장
 
+  function hasStage(id) { return STAGES.some(function (s) { return s.id === id; }); }
+
+  /** 예전 기록(v1)은 「여기까지 열림」 번호 하나만 남겼다. 그 앞 단계는 모두 3연속 정답을 넘긴 단계라 완료로 옮긴다. */
+  function doneFromV1(saved) {
+    var upTo = Math.max(0, Math.min(STAGES.length - 1, saved.unlocked | 0));
+    return STAGES.slice(0, upTo).map(function (s) { return s.id; });
+  }
+
   function loadPrefs() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return;
-      var saved = JSON.parse(raw);
+      var old = raw ? null : localStorage.getItem(OLD_KEY);
+      if (!raw && !old) return;
+      var saved = JSON.parse(raw || old);
       ['mode', 'stageId', 'sound', 'steps'].forEach(function (k) {
         if (saved[k] !== undefined) state[k] = saved[k];
       });
@@ -59,9 +69,11 @@
         state.best.streak = saved.best.streak || 0;
         state.best.challenge = saved.best.challenge || 0;
       }
-      state.unlocked = Math.max(0, Math.min(STAGES.length - 1, saved.unlocked | 0));
-      if (!STAGES.some(function (s) { return s.id === state.stageId; })) state.stageId = STAGES[0].id;
-      if (stageIndex(state.stageId) > state.unlocked) state.stageId = STAGES[state.unlocked].id;
+      // 단계가 중간에 늘어도 표시가 밀리지 않게 이름으로 기억한다
+      (raw ? (Array.isArray(saved.done) ? saved.done : []) : doneFromV1(saved)).forEach(function (id) {
+        if (hasStage(id)) state.done[id] = true;
+      });
+      if (!hasStage(state.stageId)) state.stageId = STAGES[0].id;
       if (state.mode !== 'practice' && state.mode !== 'challenge') state.mode = 'practice';
     } catch (e) { /* 저장값이 깨졌으면 기본값으로 시작한다 */ }
   }
@@ -69,7 +81,8 @@
   function savePrefs() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        mode: state.mode, stageId: state.stageId, unlocked: state.unlocked, steps: !!state.steps,
+        mode: state.mode, stageId: state.stageId, steps: !!state.steps,
+        done: STAGES.map(function (s) { return s.id; }).filter(function (id) { return state.done[id]; }),
         sound: state.sound, best: state.best
       }));
     } catch (e) { /* 사파리 프라이빗 모드 등 — 저장 못 해도 진행 */ }
@@ -88,7 +101,7 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
       var freqs = kind === 'good' ? [659.25, 987.77]
         : kind === 'bad' ? [233.08, 185.00]
-          : kind === 'unlock' ? [523.25, 659.25, 783.99, 1046.50]
+          : kind === 'complete' ? [523.25, 659.25, 783.99, 1046.50]
             : [523.25];
       var now = audioCtx.currentTime;
       freqs.forEach(function (f, i) {
@@ -116,14 +129,15 @@
   }
 
   function stageHintText() {
-    var idx = stageIndex(state.stageId);
-    var text = STAGES[idx].hint;
-    if (idx + 1 >= STAGES.length) return text + ' · 마지막 단계';
-    if (idx + 1 > state.unlocked) {
-      return text + ' · 연속 ' + Math.min(state.streak, UNLOCK_STREAK) + '/' + UNLOCK_STREAK +
-        ' → 「' + STAGES[idx + 1].label + '」 해금';
-    }
-    return text + ' · 「' + STAGES[idx + 1].label + '」 열림';
+    var st = STAGES[stageIndex(state.stageId)];
+    if (state.done[st.id]) return st.hint + ' · ✓ 완료한 단계';
+    return st.hint + ' · 연속 ' + Math.min(state.streak, DONE_STREAK) + '/' + DONE_STREAK + ' → ✓ 완료';
+  }
+
+  /** 방금 완료한 단계 다음으로 해 볼 단계: 뒤쪽에서 먼저, 없으면 앞쪽에서 아직 안 한 단계 */
+  function nextUndone(idx) {
+    var order = STAGES.slice(idx + 1).concat(STAGES.slice(0, idx));
+    return order.filter(function (s) { return !state.done[s.id]; })[0] || null;
   }
 
   function kindForStage() {
@@ -352,13 +366,21 @@
 
   function syncStages() {
     Array.prototype.forEach.call(el.levelGroup.children, function (b, i) {
-      var locked = i > state.unlocked;
-      b.disabled = locked;
-      b.textContent = (locked ? '🔒 ' : '') + STAGES[i].label;
-      b.setAttribute('aria-pressed', String(STAGES[i].id === state.stageId));
-      b.title = locked
-        ? '「' + STAGES[i - 1].label + '」 단계에서 ' + UNLOCK_STREAK + '연속 정답이면 열려요'
-        : STAGES[i].hint;
+      var st = STAGES[i];
+      var done = !!state.done[st.id];
+      b.textContent = '';
+      if (done) {
+        var mark = document.createElement('span');
+        mark.className = 'stage-done';
+        mark.textContent = '✓';
+        mark.setAttribute('aria-hidden', 'true');
+        b.appendChild(mark);
+      }
+      b.appendChild(document.createTextNode(st.label));
+      b.classList.toggle('is-done', done);
+      b.setAttribute('aria-label', st.label + (done ? ', 완료' : ''));
+      b.setAttribute('aria-pressed', String(st.id === state.stageId));
+      b.title = st.hint + (done ? ' · 완료' : ' · ' + DONE_STREAK + '연속 정답이면 완료');
     });
     el.levelHint.textContent = stageHintText();
   }
@@ -484,7 +506,7 @@
     empty.input.focus({ preventScroll: true });
   }
 
-  function renderFeedback(q, value, res, gained, unlockedStage) {
+  function renderFeedback(q, value, res, gained, doneStage) {
     var fb = el.feedback;
     fb.innerHTML = '';
     renderExpr(q, true);
@@ -496,11 +518,13 @@
     if (res.correct && gained > 0) span('score-delta', '+' + gained + '점', verdict);
     fb.appendChild(verdict);
 
-    if (unlockedStage) {
-      var unlock = document.createElement('div');
-      unlock.className = 'unlock';
-      unlock.textContent = '🔓 ' + UNLOCK_STREAK + '연속 정답! 「' + unlockedStage.label + '」 단계가 열렸어요.';
-      fb.appendChild(unlock);
+    if (doneStage) {
+      var mark = document.createElement('div');
+      mark.className = 'unlock';
+      var next = nextUndone(stageIndex(doneStage.id));
+      mark.textContent = '✅ ' + DONE_STREAK + '연속 정답! 「' + doneStage.label + '」 단계 완료' +
+        (next ? ' — 다음은 「' + next.label + '」' : ' — 모든 단계를 완료했어요 🏆');
+      fb.appendChild(mark);
     }
 
     var line = document.createElement('div');
@@ -568,7 +592,7 @@
 
     state.asked++;
     var gained = 0;
-    var unlockedStage = null;
+    var doneStage = null;
     if (res.correct) {
       state.correct++;
       state.streak++;
@@ -576,10 +600,10 @@
       state.score += gained;
       if (state.streak > state.best.streak) state.best.streak = state.streak;
 
-      var idx = stageIndex(state.stageId);
-      if (state.streak >= UNLOCK_STREAK && idx + 1 < STAGES.length && idx + 1 > state.unlocked) {
-        state.unlocked = idx + 1;
-        unlockedStage = STAGES[idx + 1];
+      // 이 단계에서 DONE_STREAK 연속이면 그 단계에 완료 표시를 단다
+      if (state.streak >= DONE_STREAK && !state.done[state.stageId]) {
+        state.done[state.stageId] = true;
+        doneStage = STAGES[stageIndex(state.stageId)];
         syncStages();
       }
       savePrefs();
@@ -588,7 +612,7 @@
     }
 
     state.phase = 'reveal';
-    beep(unlockedStage ? 'unlock' : res.correct ? 'good' : 'bad');
+    beep(doneStage ? 'complete' : res.correct ? 'good' : 'bad');
     inputs.forEach(function (t) {
       t.input.disabled = true;
       t.input.classList.add(res.ok[t.key] ? 'is-good' : 'is-bad');
@@ -599,7 +623,7 @@
     el.btnHint.setAttribute('aria-pressed', 'false');
     state.hint = false;
 
-    renderFeedback(q, value, res, gained, unlockedStage);
+    renderFeedback(q, value, res, gained, doneStage);
     el.btnSubmit.textContent = '다음 문제 →';
     el.btnHint.disabled = true;
     el.btnSkip.disabled = true;
@@ -690,7 +714,7 @@
 
     el.levelGroup.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-stage]');
-      if (!b || b.disabled || b.dataset.stage === state.stageId) return;
+      if (!b || b.dataset.stage === state.stageId) return;
       state.stageId = b.dataset.stage;
       savePrefs();
       syncToggles();

@@ -131,9 +131,6 @@
 .in-choice.is-bad button[aria-checked="true"] { background: var(--bad); }
 .in-choice.is-good button[aria-checked="true"] { background: var(--good); }
 
-/* 완료한 단계: 단추 앞에 초록 체크 */
-.segmented button .stage-done { color: var(--good); font-weight: 700; margin-right: 4px; }
-
 /* ---------- 그림 풀이: 풀이 줄마다 한 장 ---------- */
 
 /* 풀이 줄 번호 — 같은 번호의 장이 그 줄을 풀어 준다 */
