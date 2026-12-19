@@ -130,3 +130,6 @@
 .in-choice.is-bad { border-color: var(--bad); }
 .in-choice.is-bad button[aria-checked="true"] { background: var(--bad); }
 .in-choice.is-good button[aria-checked="true"] { background: var(--good); }
+
+/* 완료한 단계: 단추 앞에 초록 체크 */
+.segmented button .stage-done { color: var(--good); font-weight: 700; margin-right: 4px; }
