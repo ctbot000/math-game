@@ -1,0 +1,153 @@
+/* speed.js 검증. test.html 에서 실행되고, node js/speed.test.js 로도 돌릴 수 있다. */
+(function (global) {
+  'use strict';
+
+  var S = global.Speed || require('./speed.js');
+  var results = [];
+
+  function eq(actual, expected, label) {
+    var a = String(actual);
+    var e = String(expected);
+    results.push({ pass: a === e, label: label, actual: a, expected: e });
+  }
+
+  function all(n, label, check) {
+    var fail = 0;
+    var sample = null;
+    for (var i = 0; i < n; i++) {
+      var msg = check(i);
+      if (msg) {
+        fail++;
+        if (!sample) sample = msg;
+      }
+    }
+    eq(fail, 0, label + ' ' + n + '건' + (sample ? ' (첫 실패: ' + sample + ')' : ''));
+  }
+
+  function withAns(q, over) {
+    var v = {};
+    Object.keys(q.answer).forEach(function (k) { v[k] = q.answer[k]; });
+    Object.keys(over).forEach(function (k) { v[k] = over[k]; });
+    return S.grade(q, v);
+  }
+  function mis(q, over) { return withAns(q, over).mistake; }
+
+  /** 그림 풀이 속 세로셈을 하나씩 검산한다. 틀리면 그 까닭, 맞으면 null */
+  var UNIT = { km: 1000, m: 1, 시간: 3600, 시: 3600, 분: 60, 초: 1 };
+  function val(text) {
+    var v = 0;
+    (text.match(/\d+(km|m|시간|시|분|초)/g) || []).forEach(function (t) { v += parseInt(t, 10) * UNIT[t.replace(/^\d+/, '')]; });
+    return v;
+  }
+  function checkCalcs(html) {
+    var labels = html.match(/class="sp-calc" aria-label="[^"]*"/g) || [];
+    for (var i = 0; i < labels.length; i++) {
+      var m = labels[i].match(/aria-label="(.*) ([−+×]) (.*) = (.*)"/);
+      if (!m) return '세로셈 글 ' + labels[i];
+      var a = val(m[1]), r = val(m[4]), got;
+      if (m[2] === '×') got = a * Number(m[3]);
+      else got = m[2] === '+' ? a + val(m[3]) : a - val(m[3]);
+      var time = /[시분초]/.test(m[1]);
+      if (time ? ((got - r) % 43200 + 43200) % 43200 !== 0 : got !== r) return '세로셈 ' + m[0];
+    }
+    return null;
+  }
+
+  // ---- 학습지 ------------------------------------------------------------
+  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', depart: '오전 8시 30분', round: '80 km', apart: '4 km 360 m',
+    cday: '오전 10시 1분 54초', chour: '오후 6시 56분 48초', chalf: '오후 7시 58분 45초' };
+  S.KINDS.forEach(function (k) { eq(S.answerText(S.worksheet(k)), sheet[k], '학습지 ' + k); });
+  eq(S.answerText(S.worksheet('round', 1)), '60 km', '학습지 8-3');
+  eq(S.worksheet('dist', 1), null, '학습지는 한 문제씩');
+
+  var d = S.worksheet('dist');
+  eq([d.answer.pK, d.answer.pM, d.answer.n].join(), '6,200,9', '6-2 5분에 6 km 200 m, 9배');
+  eq(mis(d, { aK: 54, aM: 1800 }), 'noCarry', '6-2 1000 m를 안 올림');
+  eq(mis(d, { n: 5 }), 'diffTime', '6-2 더 간 25분만 셈');
+  var a = S.worksheet('arrive');
+  eq(mis(a, { eh: 16 }), 'h24', '8-1 16시');
+  eq(mis(a, { eh: 3 }), 'noStart', '8-1 걸린 시간만');
+  var dp = S.worksheet('depart');
+  eq([dp.answer.mU, dp.answer.Th, dp.answer.Tm].join(), '20,1,20', '8-2 10 km에 20분, 1시간 20분');
+  eq(mis(dp, { dh: 11, dm: 10 }), 'add', '8-2 도착에 더함');
+  eq(mis(dp, { Th: 0, Tm: 80 }), 'noHour', '8-2 80분 그대로');
+  var r = S.worksheet('round');
+  eq([r.answer.goH, r.answer.backM, r.answer.D2, r.answer.T].join(), '2,60,240,3', '대표 8 칸');
+  eq(mis(r, { v: 90 }), 'avgHour', '대표 8 빠르기의 가운데 90');
+  eq(mis(r, { v: 60 }), 'avgRaw', '대표 8 적힌 두 수의 가운데 60');
+  eq(mis(r, { backM: 2 }), 'blocks', '대표 8 30분 묶음 수');
+  var p = S.worksheet('apart');
+  eq(mis(p, { sK: 0, sM: 440 }), 'sameWay', '8-4 뺌');
+  eq(mis(p, { aK: 1, aM: 200 }), 'unit', '8-4 20분만');
+  var c = S.worksheet('cday');
+  eq(mis(c, { h: 9, m: 58, s: 6 }), 'wrongWay', '7-2 빼버림');
+  eq(mis(c, { dm: 1, dss: 14 }), 'sec100', '7-2 100초 = 1분');
+  var ch = S.worksheet('chour');
+  eq(mis(ch, { hrs: 2 }), 'days', '7-3 2시간');
+  eq(mis(ch, { ds: 8 }), 'perDay', '7-3 하루에 4초로');
+  eq(mis(ch, { h: 6, m: 96, s: 88 }), 'borrow100', '7-3 100을 내림');
+  var hf = S.worksheet('chalf');
+  eq(mis(hf, { dd: 7, dh: 0 }), 'noHalf', '7-4 반나절 빠뜨림');
+  eq(mis(hf, { ds: 70 }), 'noHalf', '7-4 70초');
+  eq(mis(hf, { ds: 80 }), 'fullDay', '7-4 8일로');
+  eq(mis(hf, { h: 19, m: 58, s: 45 }), 'h24', '7-4 19시');
+
+  // ---- 만든 문제 ---------------------------------------------------------
+  var rng = S.mulberry32(20261220);
+  S.KINDS.forEach(function (k) {
+    all(600, k + ' 무작위', function () {
+      var q = S.generate(k, rng);
+      if (!withAns(q, {}).correct) return '정답이 틀림 ' + S.questionText(q);
+      var keys = S.inputKeys(q), lineKeys = [];
+      S.lines(q).forEach(function (l) { l.forEach(function (t) { if (t && t.input) lineKeys.push(t.input); }); });
+      if (keys.join() !== lineKeys.join()) return '칸 ' + keys.join() + ' / ' + lineKeys.join();
+      if (keys.some(function (x) { var v = q.answer[x]; return !(v >= 0 && v < 10000 && v === Math.floor(v)); })) return '칸 값 ' + JSON.stringify(q.answer);
+      if (S.steps(q).length !== S.lines(q).length) return '장 수';
+      var off = {};
+      off[keys[0]] = q.answer[keys[0]] + 1;
+      var ex = S.explain(q, withAns(q, off), q.answer) + S.explain(q, { correct: true }, null);
+      if (/NaN|undefined|null/.test(ex + S.questionText(q) + S.figure(q, true) + S.figure(q, false))) return '글에 빈 값 ' + S.questionText(q);
+      if (ex.indexOf('sp-tipin') < 0) return '도움말 없음';
+      var bad = checkCalcs(ex);
+      if (bad) return bad;
+      var xs = (S.figure(q, true) + S.figure(q, false) + ex.replace(/<svg class="fig sp-clock[\s\S]*?<\/svg>/g, '')).match(/ (?:cx|x)="-?[\d.]+"/g) || [];
+      if (xs.some(function (m) { var v = Number(m.split('"')[1]); return v < 0 || v > 358; })) return '그림 밖 ' + S.questionText(q);
+      return null;
+    });
+  });
+
+  // ---- 진단 ---------------------------------------------------------------
+  all(400, '틀린 칸의 단계', function (i) {
+    var q = S.generate(S.KINDS[i % S.KINDS.length], rng);
+    for (var gi = 0; gi < q.grp.length; gi++) {
+      var off = {};
+      off[q.grp[gi][0]] = q.answer[q.grp[gi][0]] + 1000;
+      var res = withAns(q, off);
+      if (res.correct || res.step !== gi) return q.kind + ' 단계 ' + gi + ' → ' + res.step;
+    }
+    return null;
+  });
+
+  var fastN = 0, borrow = 0;
+  for (var j = 0; j < 400; j++) {
+    var cq = S.generate(['cday', 'chour', 'chalf'][j % 3], rng);
+    if (cq.fast) fastN++;
+    var dq = S.generate('depart', rng);
+    if (dq.a % 3600 / 60 < dq.T % 60) borrow++;
+  }
+  eq(fastN > 120 && fastN < 280, true, '빨라지는·늦어지는 시계 섞임 (' + fastN + '/400)');
+  eq(borrow > 40, true, '출발 시각에 받아내림도 (' + borrow + '/400)');
+
+  // ---- 입력 -------------------------------------------------------------
+  eq(['55', ' ９km ', '800m', '13시간', '7일', '9배'].map(function (t) { return S.parseNum(t).value; }).join(','), '55,9,800,13,7,9', '숫자 읽기');
+  eq(S.parseNum('').error + ':' + S.parseNum('오후').error, 'empty:format', '빈칸·글자');
+
+  global.SPEED_TEST_RESULTS = results;
+
+  if (typeof window === 'undefined' && typeof process !== 'undefined') {
+    var failed = results.filter(function (x) { return !x.pass; });
+    failed.forEach(function (x) { console.log('✗ ' + x.label + '  기대: ' + x.expected + '  실제: ' + x.actual); });
+    console.log((failed.length ? 'FAIL ' + failed.length : 'PASS ' + results.length) + ' / ' + results.length);
+    process.exitCode = failed.length ? 1 : 0;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

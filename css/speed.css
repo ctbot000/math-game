@@ -1,0 +1,296 @@
+/* 빠르기와 시계 — css/style.css 위에 얹는다 */
+
+.guide-ex { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; word-break: keep-all; }
+
+/* ---------- 문제 ---------- */
+
+/* 학습지 문장 */
+.story {
+  margin: 2px 0 4px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.story .num { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.hint-text {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: keep-all;
+}
+
+/* ---------- 답 ---------- */
+
+.field-head .label { font-size: 13px; font-weight: 600; word-break: keep-all; }
+
+.eq-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.eq-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.eq-line.is-note { font-size: 14px; font-weight: 600; color: var(--muted); }
+.eq-line.is-note .eq-part { white-space: normal; word-break: keep-all; }
+.eq-line.is-given { color: var(--muted); font-size: 18px; }
+.eq-text { white-space: pre-wrap; text-align: center; }
+.eq-line.is-step { font-size: 16px; justify-content: flex-start; align-self: stretch; }
+.eq-line.is-step .eq-part { white-space: normal; word-break: keep-all; }
+.field .eq-line.is-step input { width: 3.4em; padding: 7px 2px; font-size: 17px; }
+.eq-part { display: inline-block; white-space: nowrap; }
+
+.field .eq-line input {
+  width: 4.2em;
+  padding: 9px 4px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.field .eq-line input.is-good { border-color: var(--good); background: var(--good-soft); }
+.field .eq-line input.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+
+/* ---------- 풀이 ---------- */
+
+.answer-line { line-height: 1.8; font-variant-numeric: tabular-nums; word-break: keep-all; }
+
+/* ---------- 그림 ---------- */
+
+.expr { margin: 10px 0 4px; display: flex; flex-direction: column; align-items: center; }
+.fig { width: 100%; height: auto; overflow: visible; }
+.fig text { font-family: inherit; font-variant-numeric: tabular-nums; }
+.sp-day { font-size: 12px; font-weight: 700; fill: #dc2626; }
+.sp-axis { stroke: var(--text); stroke-width: 1.6; }
+.sp-tick { stroke: var(--text); stroke-width: 1.2; }
+.sp-num { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.sp-num.is-on { font-weight: 800; fill: var(--accent); }
+.sp-mid { stroke: #dc2626; stroke-width: 1.8; }
+.sp-pt { fill: var(--accent); }
+.sp-pt.is-q { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.sp-lab { font-size: 12px; font-weight: 700; fill: var(--text); }
+.sp-seg { fill: none; stroke-width: 1.6; }
+.sp-seg.is-a { stroke: #ea580c; }
+.sp-seg.is-b { stroke: #16a34a; }
+.sp-seg.is-open { stroke-dasharray: 5 4; }
+.sp-seglab { font-size: 12px; font-weight: 700; fill: var(--text); }
+.sp-note { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--accent); text-align: center; word-break: keep-all; }
+.sp-time { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.sp-noon { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.sp-half { font-size: 12px; font-weight: 700; fill: var(--accent); }
+.sp-plus { font-size: 9.5px; font-weight: 700; fill: #dc2626; opacity: .7; }
+.sp-seg.is-d { stroke: var(--accent); }
+.sp-arrow { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.sp-head { fill: var(--accent); }
+.expr .fl + .qt.sp-tab, .expr .sp-note + .qt.sp-tab { margin-top: 16px; }
+.qt.sp-tab { border-collapse: collapse; font-size: 16px; font-weight: 600; margin: 2px 0 6px; }
+.qt.sp-tab caption { font-size: 12px; color: var(--muted); padding-bottom: 3px; }
+.qt.sp-tab th, .qt.sp-tab td { padding: 7px 12px; border: 1px solid var(--border); }
+.qt.sp-tab th { background: var(--surface-2); }
+.qt.sp-tab .last td { color: var(--accent); font-weight: 700; }
+
+.field .eq-line.is-step input { width: 2.5em; padding: 7px 1px; }
+.eq-line.is-step { gap: 4px 3px; }
+
+/* 오전·오후, 요일 고르기 */
+.in-choice { display: inline-flex; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; }
+.in-choice:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.in-choice button {
+  padding: 7px 9px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.in-choice button + button { border-left: 1px solid var(--border); }
+.in-choice button[aria-checked="true"] { background: var(--accent); color: #fff; }
+.in-choice button:disabled { cursor: default; }
+.in-choice.is-good { border-color: var(--good); }
+.in-choice.is-bad { border-color: var(--bad); }
+.in-choice.is-bad button[aria-checked="true"] { background: var(--bad); }
+.in-choice.is-good button[aria-checked="true"] { background: var(--good); }
+
+/* ---------- 그림 풀이: 풀이 줄마다 한 장 ---------- */
+
+/* 풀이 줄 번호 — 같은 번호의 장이 그 줄을 풀어 준다 */
+.eq-no {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  flex: none;
+}
+
+.sp-steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sp-step {
+  --c: var(--muted);
+  padding: 10px 12px 11px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--c);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.sp-step.is-a { --c: #ea580c; }
+.sp-step.is-b { --c: #16a34a; }
+.sp-step.is-d { --c: var(--accent); }
+.sp-step.is-wrong { border-color: var(--bad); border-left-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
+.sp-step-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; word-break: keep-all; }
+.sp-no {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  flex: none;
+}
+.sp-figs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 22px; margin: 10px 0 6px; }
+.sp-wide { flex: 0 0 100%; display: flex; flex-direction: column; align-items: center; }
+.sp-say { margin: 4px 0 0; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+.sp-say b { color: var(--accent); }
+.sp-chip {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: #fff;
+  background: var(--muted);
+}
+.sp-chip.is-a { background: #ea580c; }
+.sp-chip.is-b { background: #16a34a; }
+.sp-chip.is-c { background: #9333ea; }
+.sp-tipin {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.sp-final { margin: 10px 2px 0; font-size: 15px; }
+.sp-final b { color: var(--accent); }
+
+/* 세로셈: 자리마다 수 칸과 단위 칸, 받아내림은 빨강 빗금, 받아올림은 초록 */
+.sp-calc { border-collapse: collapse; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.sp-calc th { min-width: 16px; padding: 2px 4px 2px 0; text-align: left; font-weight: 700; color: var(--text); }
+.sp-calc td { padding: 2px 0; }
+.sp-calc .n { min-width: 1.3em; padding-left: 8px; text-align: right; }
+.sp-calc .u { padding-left: 2px; text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sp-calc .is-res th, .sp-calc .is-res td { border-top: 2px solid var(--text); padding-top: 4px; }
+.sp-calc .is-mark td { padding: 0; font-size: 13px; line-height: 1; }
+.sp-calc .is-lend { color: var(--bad); }
+.sp-calc .is-carry { color: #16a34a; }
+.sp-calc s { position: relative; text-decoration: none; }
+.sp-calc s::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  border-top: 2px solid var(--bad);
+  transform: rotate(-28deg);
+}
+
+/* 오전·오후 → 24시간제 표 */
+.sp-ampm { border-collapse: separate; border-spacing: 2px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sp-ampm caption { padding-bottom: 2px; font-size: 12px; color: var(--muted); }
+.sp-ampm th { padding-right: 4px; font-size: 12px; text-align: right; white-space: nowrap; }
+.sp-ampm th small { margin-left: 2px; font-size: 10px; color: var(--accent); }
+.sp-ampm td { min-width: 21px; padding: 3px 0; border-radius: 5px; text-align: center; background: var(--surface); color: var(--muted); }
+.sp-ampm .is-head td { background: none; color: var(--text); font-weight: 700; }
+.sp-ampm .is-head td.is-a { color: #ea580c; }
+.sp-ampm .is-head td.is-b { color: #16a34a; }
+.sp-ampm .is-head td.is-c { color: #9333ea; }
+.sp-ampm td.is-on { color: #fff; font-weight: 800; }
+.sp-ampm td.is-on.is-a { background: #ea580c; }
+.sp-ampm td.is-on.is-b { background: #16a34a; }
+.sp-ampm td.is-on.is-c { background: #9333ea; }
+
+/* 폰: 오전·오후 표(11칸)와 날짜까지 쓴 세로셈이 장 안에 들어가게 */
+@media (max-width: 420px) {
+  .sp-step { padding: 9px 9px 10px; }
+  .sp-figs { gap: 10px 14px; }
+  .sp-ampm { border-spacing: 1px; font-size: 12px; }
+  .sp-ampm td { min-width: 19px; padding: 2px 0; }
+  .sp-ampm th { padding-right: 3px; font-size: 11px; }
+  .sp-calc { font-size: 17px; }
+  .sp-calc .n { padding-left: 5px; }
+  .sp-calc .u { font-size: 12px; }
+}
+
+/* ---------- 묶음 띠·두 사람·시계 ---------- */
+
+.sp-blk { fill: var(--surface); stroke: var(--text); stroke-width: 1.2; }
+.sp-blk.is-a { fill: #fed7aa; }
+.sp-blk.is-b { fill: #bbf7d0; }
+.sp-blk.is-c { fill: #e9d5ff; }
+.sp-blk.is-d { fill: var(--accent-soft); }
+.sp-blk.is-n { fill: var(--surface-2); }
+.sp-in { font-size: 11px; font-weight: 700; fill: #1f2937; }
+.sp-tick { stroke: var(--text); stroke-width: 1.2; }
+.sp-tk { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.sp-tk.is-on { font-weight: 800; fill: var(--accent); }
+.sp-br { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.sp-br.is-a { stroke: #ea580c; }
+.sp-br.is-b { stroke: #16a34a; }
+.sp-br.is-d { stroke: var(--accent); }
+.sp-brl { font-size: 12px; font-weight: 700; fill: var(--text); }
+.sp-brl.is-a { fill: #c2410c; }
+.sp-brl.is-b { fill: #15803d; }
+.sp-brl.is-d { fill: var(--accent); }
+.sp-walk { fill: none; stroke-width: 3; }
+.sp-walk.is-a { stroke: #ea580c; }
+.sp-walk.is-b { stroke: #16a34a; }
+.sp-head.is-a { fill: #ea580c; }
+.sp-head.is-b { fill: #16a34a; }
+.sp-pt { fill: var(--accent); }
+.sp-lab { font-size: 12px; font-weight: 700; fill: var(--text); }
+.sp-lab.is-a { fill: #c2410c; }
+.sp-lab.is-b { fill: #15803d; }
+.sp-seglab { font-size: 12px; font-weight: 700; fill: var(--text); }
+.expr .sp + .sp { margin-top: 6px; }
+
+.sp-face { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
+.sp-mk { stroke: var(--muted); stroke-width: 1; }
+.sp-mk.is-big { stroke: var(--text); stroke-width: 1.8; }
+.sp-cn { font-size: 11px; font-weight: 700; fill: var(--text); }
+.sp-hh, .sp-hm { stroke: var(--text); }
+.sp-hs { stroke: #dc2626; }
+.sp-pin { fill: var(--text); }
+.sp-clock { width: 150px; height: auto; }

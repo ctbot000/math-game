@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="빠르기와 시계 — 일정한 빠르기로 간 거리, 도착·출발 시각, 다녀온 빠르기, 반대 방향으로 걸은 두 사람, 빨라지거나 늦어지는 시계">
+<title>빠르기와 시계</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%23b45309'/><path d='M7 21a9 9 0 0 1 18 0' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/><path d='M16 21l5-6' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/speed.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-speed" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M12 17l4.5-5.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="#fff"/><path d="M6.5 12.5l1 .8M12 9v1.3M17.5 12.5l-1 .8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+      <div>
+        <h1>빠르기와 시계</h1>
+        <p>초등 3학년 · 길이와 시간 — 일정한 빠르기로 간 거리, 도착·출발 시각, 다녀온 빠르기, 반대 방향, 빨라지고 늦어지는 시계</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">빠르기는 일정한 시간 동안 간 거리예요. <code>1시간 = 60분</code>, <code>1 km = 1000 m</code>, <code>1분 = 60초</code>, <code>하루 = 24시간</code>. 두 시간을 같은 길이로 묶어 세면 쉬워요.</p>
+    <ul>
+      <li><b>간 거리</b> — 20분에 24 km 800 m: 5분씩 묶으면 20분은 4묶음 → <code>5분에 6 km 200 m</code>. 45분은 9묶음 → <code>6 km 200 m × 9 = 55 km 800 m</code></li>
+      <li><b>도착 시각</b> — 1시간에 20 km씩 60 km: <code>60 ÷ 20 = 3시간</code> → 오후 1시 + 3시간 = <code>오후 4시</code></li>
+      <li><b>출발 시각</b> — 1시간(60분)에 30 km면 10 km에 <code>20분</code>. 40 km는 <code>80분 = 1시간 20분</code> → 오전 9시 50분 − 1시간 20분 = <code>오전 8시 30분</code></li>
+      <li><b>다녀온 빠르기</b> — 갈 때 2시간 + 올 때 1시간 = 3시간에 240 km → <code>240 ÷ 3 = 80</code>. 두 빠르기의 가운데가 아니에요</li>
+      <li><b>반대 방향</b> — 40분은 20분이 2번. 3 km 600 m ÷ 3 × 2 = <code>2 km 400 m</code>, 2 km 940 m ÷ 3 × 2 = <code>1 km 960 m</code> → 더해서 <code>4 km 360 m</code></li>
+      <li><b>빨라지는·늦어지는 시계</b> — 하루에 38초씩 3일 = <code>114초 = 1분 54초</code>. 빨라지면 더하고 늦어지면 빼요. 1시간에 4초씩 2일이면 <code>48시간 × 4초</code>, 오전 8시 → 오후 8시는 <code>반나절</code>이라 하루치의 반</li>
+    </ul>
+    <p class="guide-ex">풀고 나면 풀이 줄마다 그림 풀이가 나와요 — 같은 시간씩 묶은 띠, 받아올림·받아내림을 표시한 세로셈, 시곗바늘 시계. 틀리면 틀린 곳의 그림에 빨간 테와 도움말이 붙어요. 한 단계에서 3연속 정답이면 그 단계에 ✓ 완료 표시가 붙어요.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <p class="story" id="story" hidden></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="field-head">
+          <span class="label" id="label-lines">답</span>
+          <span class="eg">숫자만</span>
+        </div>
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/speed.js"></script>
+<script src="js/speed-game.js"></script>
+</body>
+</html>
