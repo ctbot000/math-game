@@ -28,9 +28,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // dist: 간 거리, arrive: 도착 시각, depart: 출발 시각, round: 다녀온 빠르기, apart: 반대 방향,
+  // dist: 간 거리, arrive: 도착 시각, unitmin·ttime·back: 출발 시각의 앞 단계, depart: 출발 시각, round: 다녀온 빠르기, apart: 반대 방향,
   // cday: 하루에 빨라지는(늦어지는) 시계, chour: 1시간에, chalf: 반나절이 더 지난 시계
-  var KINDS = ['dist', 'arrive', 'depart', 'round', 'apart', 'cday', 'chour', 'chalf'];
+  var KINDS = ['dist', 'arrive', 'unitmin', 'ttime', 'back', 'depart', 'round', 'apart', 'cday', 'chour', 'chalf'];
 
   var HOUR = 3600, HALF = 43200;
   var VISIT = ['큰아버지 댁', '할머니 댁', '이모 댁', '삼촌 댁', '고모 댁'];
@@ -113,6 +113,34 @@
     return q;
   }
 
+  /** 8-2 앞 단계 1: 1시간에 r km → u km 에 몇 분 (r 은 u 의 kr 배) */
+  function makeUnitmin(r, u) {
+    var kr = r / u, q = { kind: 'unitmin', r: r, u: u, kr: kr, mU: 60 / kr };
+    q.grp = [['kr'], ['mU']];
+    q.answer = { kr: kr, mU: q.mU };
+    return q;
+  }
+
+  /** 8-2 앞 단계 2: 1시간에 r km 로 D km → 걸리는 시간 */
+  function makeTtime(D, r, place) {
+    var q = makeDepart(0, D, r, place);
+    q.kind = 'ttime';
+    q.grp = [['mU'], ['n'], ['Th', 'Tm']];
+    q.answer = { mU: q.mU, n: q.n, Th: Math.floor(q.T / 60), Tm: q.T % 60 };
+    return q;
+  }
+
+  /** 8-2 앞 단계 3: 도착 arr(초) 에서 T 분을 거꾸로 — 시간 먼저, 분 나중 */
+  function makeBack(arr, T, place) {
+    var Th = Math.floor(T / 60), Tm = T % 60;
+    var q = { kind: 'back', a: arr, T: T, Th: Th, Tm: Tm, place: place };
+    q.mid = arr - Th * HOUR;
+    q.d = q.mid - Tm * 60;
+    q.grp = [['h1', 'm1'], ['dh', 'dm']];
+    q.answer = { h1: h12(q.mid), m1: hms(q.mid)[1], dh: h12(q.d), dm: hms(q.d)[1] };
+    return q;
+  }
+
   /** 대표 8, 8-3: D km 를 갈 때 1시간에 r1 km, 올 때 30분에 r2 km */
   function makeRound(D, r1, r2, trip) {
     var goH = D / r1, b = D / r2, backM = 30 * b, T = goH + b / 2;
@@ -190,6 +218,19 @@
         var A = hms(q.a), dT = [Math.floor(q.T / 60), q.T % 60];
         if (A[1] < dT[1]) t.push(['noBorrow', [A[0] - dT[0], dT[1] - A[1]]], ['borrow100', [A[0] - dT[0] - 1, A[1] + 100 - dT[1]]]);
       }
+    } else if (q.kind === 'unitmin') {
+      if (gi === 1) { t.push(['ratio', [q.kr]], ['times', [60 * q.kr]]); if (60 % q.r === 0) t.push(['perKm', [60 / q.r]]); }
+    } else if (q.kind === 'ttime') {
+      if (gi === 0) t.push(['ratio', [q.kr]], ['times', [60 * q.kr]]);
+      else if (gi === 1) { if (q.D % q.r === 0) t.push(['hourCount', [q.D / q.r]]); }
+      else { t.push(['noHour', [0, q.T]]); if (q.T >= 100) t.push(['hundred', [Math.floor(q.T / 100), q.T % 100]]); }
+    } else if (q.kind === 'back') {
+      if (gi === 0) { var up = q.a + q.Th * HOUR; if (up < HALF) t.push(['add', [h12(up), hms(up)[1]]]); }
+      else {
+        var up2 = q.mid + q.Tm * 60, m1 = hms(q.mid)[1];
+        if (up2 < HALF) t.push(['add', [h12(up2), hms(up2)[1]]]);
+        if (m1 < q.Tm) t.push(['keepHour', [h12(q.mid), m1 + 60 - q.Tm]], ['noBorrow', [h12(q.mid), q.Tm - m1]], ['borrow100', [h12(q.mid) - 1, m1 + 100 - q.Tm]]);
+      }
     } else if (q.kind === 'round') {
       if (gi === 1) t.push(['blocks', [q.b]], ['perHour', [60 * q.b]]);
       else if (gi === 2) t.push(['oneWay', [q.D, q.T]], ['minutes', [2 * q.D, 60 * q.goH + q.backM]]);
@@ -261,15 +302,29 @@
       if (h0 + hrs > 11 || r * hrs > 300) return null;
       return makeArrive(HALF + h0 * HOUR + (rng() < 0.3 ? pick(rng, [10, 20, 30, 40]) * 60 : 0), r * hrs, r, pick(rng, VISIT));
     }
-    if (kind === 'depart') {
+    if (kind === 'unitmin') {
+      var r0 = pick(rng, [20, 30, 40, 45, 50, 60, 80, 90]), k0 = randInt(rng, 2, 6);
+      if (r0 % k0 || 60 % k0 || r0 / k0 < 5) return null;
+      return makeUnitmin(r0, r0 / k0);
+    }
+    if (kind === 'ttime' || kind === 'depart') {
       var rr = pick(rng, [20, 30, 40, 45, 50, 60]), D = randInt(rng, 3, 30) * 5;
       var uu = gcd(D, rr), kr = rr / uu, n = D / uu;
       if (kr < 2 || kr > 6 || n < 2 || n > 9 || n === kr || 60 % kr) return null;
       var T = n * 60 / kr;
       if (T <= 60 || T % 60 === 0 || T >= 180) return null;
+      if (kind === 'ttime') return makeTtime(D, rr, pick(rng, SPOTS));
       var arr = randInt(rng, 8, 11) * HOUR + randInt(rng, 0, 11) * 5 * 60;
       if (arr - T * 60 < 6 * HOUR) return null;
       return makeDepart(arr, D, rr, pick(rng, SPOTS));
+    }
+    if (kind === 'back') {
+      var TT = randInt(rng, 14, 34) * 5, at = randInt(rng, 8, 11) * HOUR + randInt(rng, 0, 11) * 5 * 60;
+      if (TT % 60 < 10 || at - TT * 60 < 6 * HOUR) return null;
+      var qb = makeBack(at, TT, pick(rng, SPOTS));
+      // 분끼리 뺄 수 없는 문제를 더 자주
+      if (hms(qb.mid)[1] >= qb.Tm && rng() < 0.6) return null;
+      return qb;
     }
     if (kind === 'round') {
       var r1 = pick(rng, [30, 40, 45, 50, 60, 70, 80, 90]), goH = randInt(rng, 1, 3), DD = r1 * goH;
@@ -312,6 +367,9 @@
   var SHEETS = {
     dist: [makeDist(20, 45, 24800)],
     arrive: [makeArrive(HALF + HOUR, 60, 20, '큰아버지 댁')],
+    unitmin: [makeUnitmin(30, 10)],
+    ttime: [makeTtime(40, 30, '계곡')],
+    back: [makeBack(9 * HOUR + 50 * 60, 80, '계곡')],
     depart: [makeDepart(9 * HOUR + 50 * 60, 40, 30, '계곡')],
     round: [makeRound(120, 60, 60, TRIPS[0]), makeRound(90, 45, 45, TRIPS[1])],
     apart: [makeApart(3600, 2940, 40, WALKERS[0])],
@@ -332,6 +390,16 @@
     if (q.kind === 'arrive') {
       return clock(q.s) + '에 집에서 ' + q.D + ' km 떨어진 ' + ro(q.place) + ' 출발했습니다. 1시간에 ' + q.r + ' km의 빠르기로 갔다면 ' +
         q.place + '에 도착한 시각은 오후 몇 시' + (hms(q.s)[1] ? ' 몇 분' : '') + '인지 구해 보세요. (단, 빠르기는 일정합니다.)';
+    }
+    if (q.kind === 'unitmin') {
+      return '1시간에 ' + q.r + ' km를 가는 빠르기로 ' + q.u + ' km를 가는 데 몇 분이 걸릴까요? (단, 빠르기는 일정합니다.)';
+    }
+    if (q.kind === 'ttime') {
+      return '1시간에 ' + q.r + ' km의 빠르기로 집에서 ' + q.D + ' km 떨어진 ' + ro(q.place) + ' 가려고 합니다. 걸리는 시간은 몇 시간 몇 분일까요? (단, 빠르기는 일정합니다.)';
+    }
+    if (q.kind === 'back') {
+      return '집에서 ' + q.place + '까지 가는 데 ' + dur(q.T * 60) + '이 걸립니다. ' + q.place + '에 ' + clock(q.a) +
+        '에 도착했다면 집에서 출발한 시각은 오전 몇 시 몇 분일까요?';
     }
     if (q.kind === 'depart') {
       return '집에서 ' + q.D + ' km 떨어진 ' + q.place + '에 도착한 시각은 ' + clock(q.a) + '이었습니다. 1시간에 ' + q.r +
@@ -380,6 +448,25 @@
         ['도착한 시각: 오후 ', U('eh', '시')].concat(mm ? [mm + '분'] : [])
       ];
     }
+    if (q.kind === 'unitmin') {
+      return [
+        [q.r + ' km는 ' + q.u + ' km의 ', U('kr', '배')],
+        [q.u + ' km를 가는 데: ', U('mU', '분')]
+      ];
+    }
+    if (q.kind === 'ttime') {
+      return [
+        [q.u + ' km를 가는 데: ', U('mU', '분')],
+        [q.D + ' km는 ' + q.u + ' km의 ', U('n', '배')],
+        [q.D + ' km를 가는 데: ', U('Th', '시간'), U('Tm', '분')]
+      ];
+    }
+    if (q.kind === 'back') {
+      return [
+        [clock(q.a) + '에서 ' + q.Th + '시간 앞: 오전 ', U('h1', '시'), U('m1', '분')],
+        ['거기서 ' + q.Tm + '분 더 앞: 오전 ', U('dh', '시'), U('dm', '분')]
+      ];
+    }
     if (q.kind === 'depart') {
       return [
         [q.u + ' km를 가는 데: ', U('mU', '분')],
@@ -416,7 +503,9 @@
   function answerText(q) {
     if (q.kind === 'dist') return kmm(q.ans);
     if (q.kind === 'arrive') return clock(q.e);
-    if (q.kind === 'depart') return clock(q.d);
+    if (q.kind === 'unitmin') return q.mU + '분';
+    if (q.kind === 'ttime') return dur(q.T * 60);
+    if (q.kind === 'depart' || q.kind === 'back') return clock(q.d);
     if (q.kind === 'round') return q.v + ' km';
     if (q.kind === 'apart') return kmm(q.S);
     return clock(q.r);
@@ -425,6 +514,9 @@
   function hint(q) {
     if (q.kind === 'dist') return q.t1 + '분과 ' + q.t2 + '분을 모두 ' + q.u + '분씩 묶어 세요. ' + q.u + '분에 가는 거리를 먼저 구해요. 1000 m = 1 km.';
     if (q.kind === 'arrive') return '1시간에 ' + q.r + ' km씩 가요. ' + q.D + ' km에 ' + q.r + ' km가 몇 번 들어가는지 세면 걸린 시간이에요.';
+    if (q.kind === 'unitmin') return q.r + ' km를 ' + q.u + ' km씩 나누면 몇 묶음인지 세요. 1시간(60분)도 같은 수의 묶음으로 나눠요.';
+    if (q.kind === 'ttime') return q.u + ' km에 몇 분인지 먼저 구해요. ' + q.D + ' km는 ' + q.u + ' km가 몇 번인지 세어 곱하고, 60분 = 1시간으로 바꿔요.';
+    if (q.kind === 'back') return '출발은 도착보다 앞이니 빼요. ' + q.Th + '시간을 먼저 빼고, 그다음 ' + q.Tm + '분을 빼요. 분이 모자라면 1시간을 60분으로 내려요.';
     if (q.kind === 'depart') return '1시간(60분)에 ' + q.r + ' km예요. ' + q.u + ' km씩 묶으면 한 묶음에 몇 분인지 구해요. 출발 시각은 도착 시각에서 거꾸로 빼요.';
     if (q.kind === 'round') return '갈 때와 올 때 걸린 시간을 따로 구해 더해요. 다녀온 거리는 ' + q.D + ' km의 두 배예요.';
     if (q.kind === 'apart') return '1시간(60분)과 ' + q.t + '분을 모두 ' + q.u + '분씩 묶어 세요. 반대 방향이니 두 사람이 걸은 거리를 더해요.';
@@ -449,6 +541,8 @@
    * 채점. value = 칸마다 수. 돌려주는 값: {correct, ok, mistake, step}. step 은 처음 틀린 묶음의 번호.
    *   dist: kmOnly (km 만 나눔), diffTime (더 간 시간만 셈), firstCount, noCarry (1000 m 를 안 올림)
    *   arrive: subtract, h24 (24시간제 시), noStart (걸린 시간만), back (출발 시각에서 뺌)
+   *   unitmin·ttime: ratio (나눈 수), times (60에 곱함), perKm (1 km 에 걸린 분), hourCount (1시간 묶음 수), noHour, hundred
+   *   back: add (더함), keepHour (내리고 시를 그대로), noBorrow, borrow100
    *   depart: ratio (나눈 수), noHour (분 그대로), hundred (100분 = 1시간), add (도착에 더함), noBorrow, borrow100
    *   round: blocks (30분 묶음 수), perHour (1시간 묶음으로), oneWay (가는 길만), minutes (분 그대로), avgHour·avgRaw (빠르기의 가운데), oneWayV
    *   apart: hour (1시간 거리), unit (한 묶음만), sameWay (뺌), noCarry, hourSum
@@ -485,6 +579,10 @@
       case 'noStart': return '걸린 시간이에요. 출발한 ' + clock(q.s) + '에 ' + q.hrs + '시간을 더해야 도착한 시각이에요.';
       case 'back': return '도착은 출발보다 뒤예요. 출발 시각에 걸린 시간을 더해요.';
       case 'ratio': return q.r + ' km를 ' + q.kr + '묶음으로 나눈 수예요. 60분도 ' + q.kr + '묶음으로 나누면 한 묶음이 몇 분인지 구해요.';
+      case 'times': return '60분을 ' + q.kr + '묶음으로 나눠야 해요. 곱하면 1시간보다 길어져요.';
+      case 'perKm': return '1 km를 가는 데 걸리는 시간이에요. ' + q.u + ' km를 물었어요.';
+      case 'hourCount': return q.D + ' km에 ' + q.r + ' km(1시간 거리)가 몇 번인지 센 수예요. ' + q.u + ' km가 몇 번인지 세요.';
+      case 'keepHour': return '1시간을 60분으로 내렸으니 시 자리는 1 작아져요.';
       case 'noHour': return q.T + '분은 60분보다 길어요. 60분 = 1시간으로 바꿔요.';
       case 'hundred': return '1시간은 60분이에요. 100분이 아니에요.';
       case 'add': return '출발은 도착보다 앞이에요. 도착 시각에서 걸린 시간을 빼요.';
@@ -525,6 +623,9 @@
   function defaultTip(q, step, nm) {
     if (q.kind === 'dist') return [kmm(q.D) + '를 ' + q.k1 + '묶음으로 똑같이 나눠요.', q.t2 + ' ÷ ' + q.u + '를 계산해요.', kmm(q.per) + ' × ' + q.k2 + '를 다시 계산해 보세요. 1000 m = 1 km.'][step];
     if (q.kind === 'arrive') return [q.D + ' ÷ ' + q.r + '를 다시 계산해 보세요.', clock(q.s) + '에서 ' + q.hrs + '시간 뒤예요.'][step];
+    if (q.kind === 'unitmin') return [q.r + ' ÷ ' + q.u + '를 계산해요.', '60 ÷ ' + q.kr + '를 계산해요.'][step];
+    if (q.kind === 'ttime') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.D + ' ÷ ' + q.u + '를 계산해요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.'][step];
+    if (q.kind === 'back') return [clock(q.a) + '에서 시 자리만 ' + q.Th + ' 빼요.', clock(q.mid) + '에서 ' + q.Tm + '분을 빼요. 모자라면 1시간을 60분으로 내려요.'][step];
     if (q.kind === 'depart') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.', clock(q.a) + '에서 ' + dur(q.T * 60) + '를 빼요.'][step];
     if (q.kind === 'round') return [q.D + ' ÷ ' + q.r1 + '를 다시 계산해 보세요.', '30분에 ' + q.r2 + ' km씩, ' + q.D + ' km는 몇 번인지 세요.',
       '거리는 ' + q.D + ' km의 두 배, 시간은 갈 때와 올 때를 더해요.', 2 * q.D + ' ÷ ' + q.T + '를 다시 계산해 보세요.'][step];
@@ -646,11 +747,25 @@
       return bar({ blocks: times(q.kr, function () { return { w: 1, cls: 'is-a', text: q.u + ' km' }; }), aria: '1시간에 가는 거리를 똑같이 나눈 띠',
         braces: [{ a: 0, b: q.kr, text: q.r + ' km · 1시간 = 60분', cls: 'is-d', top: true }, { a: 0, b: 1, text: reveal ? q.mU + '분' : '? 분', cls: 'is-a' }] });
     }
-    var blocks = times(q.n, function (i) { return { w: 1, cls: i < q.kr && mode !== 'q' ? 'is-a' : 'is-b', text: reveal ? q.mU + '분' : q.u + ' km' }; });
+    var count = mode === 'count';
+    var blocks = times(q.n, function (i) { return { w: 1, cls: i < q.kr && mode === 'all' ? 'is-a' : 'is-b', text: reveal && !count ? q.mU + '분' : q.u + ' km' }; });
     var braces = [{ a: 0, b: q.n, text: '집 → ' + q.place + ' ' + q.D + ' km', cls: 'is-d', top: true }];
-    if (mode !== 'q') braces.push({ a: 0, b: q.kr, text: q.r + ' km · 1시간', cls: 'is-a', top: true });
-    braces.push({ a: 0, b: q.n, text: reveal ? q.T + '분 = ' + dur(q.T * 60) : '출발 ? → 도착 ' + clock(q.a), cls: 'is-b' });
-    return bar({ blocks: blocks, braces: braces, aria: q.u + ' km씩 묶은 길' });
+    if (mode === 'all') braces.push({ a: 0, b: q.kr, text: q.r + ' km · 1시간', cls: 'is-a', top: true });
+    if (!count) braces.push({ a: 0, b: q.n, text: reveal ? q.T + '분 = ' + dur(q.T * 60) : q.kind === 'depart' ? '출발 ? → 도착 ' + clock(q.a) : '? 시간 ? 분', cls: 'is-b' });
+    var ticks = count ? times(q.n, function (i) { return { at: i + 1, text: (i + 1) + '번' }; }) : null;
+    return bar({ blocks: blocks, braces: braces, ticks: ticks, aria: q.u + ' km씩 묶은 길' });
+  }
+
+  /** back: 시간 띠 [Tm 분][1시간 × Th]. reveal 0 물음, 1 가운데 시각까지, 2 모두 */
+  function backFig(q, reveal) {
+    var short = function (v) { var m = hms(v)[1]; return h12(v) + '시' + (m ? ' ' + m + '분' : ''); };
+    var blocks = [{ w: q.Tm / 60, cls: 'is-b', text: q.Tm + '분' }].concat(times(q.Th, function () { return { w: 1, cls: 'is-a', text: '1시간' }; }));
+    var ticks = [{ at: 0, text: reveal > 1 ? '출발 ' + short(q.d) : '출발 ?', cls: reveal > 1 ? 'is-on' : '' },
+      { at: 1, text: reveal ? short(q.mid) : '?' }];
+    for (var i = 2; i <= q.Th; i++) ticks.push({ at: i, text: '' });
+    ticks.push({ at: q.Th + 1, text: '도착 ' + short(q.a) });
+    return bar({ blocks: blocks, ticks: ticks, aria: '도착 시각에서 거꾸로 센 시간 띠',
+      braces: [{ a: 0, b: q.Th + 1, text: dur(q.T * 60) + ' 앞', cls: 'is-d', top: true }] });
   }
 
   /** round: 갈 때(1시간 칸) 또는 올 때(30분 칸) */
@@ -765,7 +880,9 @@
   function figure(q, reveal) {
     if (q.kind === 'dist') return distFig(q, reveal);
     if (q.kind === 'arrive') return roadFig(q, reveal);
-    if (q.kind === 'depart') return departFig(q, reveal, 'q');
+    if (q.kind === 'unitmin') return departFig(q, reveal, 'hour');
+    if (q.kind === 'ttime' || q.kind === 'depart') return departFig(q, reveal, 'q');
+    if (q.kind === 'back') return backFig(q, reveal ? 2 : 0);
     if (q.kind === 'round') return legFig(q, reveal, false) + legFig(q, reveal, true);
     if (q.kind === 'apart') return apartFig(q, reveal);
     return daysFig(q, reveal, 'q');
@@ -868,6 +985,32 @@
           ['1시간에 ' + q.r + ' km씩 가요. ' + q.D + ' km에 ' + q.r + ' km가 몇 번 들어갈까요?', q.D + ' ÷ ' + q.r + ' = ' + q.hrs + ' → <b>' + q.hrs + '시간</b>'], [0]),
         card('2', '도착한 시각', 'is-d', [calcTime(q.s, q.hrs * HOUR, '+', hms(q.s)[1] ? ['h', 'mi'] : ['h'])],
           ['출발한 ' + clock(q.s) + '에서 ' + q.hrs + '시간 뒤예요.', '→ <b>' + clock(q.e) + '</b>'], [1], ['h24'])
+      ];
+    }
+    if (q.kind === 'unitmin' || q.kind === 'ttime') {
+      var c1 = card('1', q.u + ' km를 가는 데 걸리는 시간', 'is-a', [wide(departFig(q, true, 'hour'))],
+        ['1시간(60분)에 ' + q.r + ' km를 가요. ' + q.r + ' ÷ ' + q.u + ' = ' + q.kr + ' → ' + q.r + ' km는 ' + q.u + ' km가 ' + q.kr + '묶음이에요.',
+          '60분도 ' + q.kr + '묶음으로 나눠요: 60 ÷ ' + q.kr + ' = <b>' + q.mU + '분</b>'], [0], ['ratio', 'times', 'perKm']);
+      if (q.kind === 'unitmin') {
+        return [card('1', q.r + ' km는 ' + q.u + ' km가 몇 번', 'is-b', [wide(departFig(q, false, 'hour'))],
+          [q.r + ' km를 ' + q.u + ' km씩 나누면 ' + q.r + ' ÷ ' + q.u + ' = <b>' + q.kr + '</b>묶음이에요.'], [0]),
+        card('2', q.u + ' km를 가는 데 걸리는 시간', 'is-a', [wide(departFig(q, true, 'hour'))],
+          ['1시간(60분)도 ' + q.kr + '묶음으로 똑같이 나눠요.', '60 ÷ ' + q.kr + ' = <b>' + q.mU + '분</b>'], [1], ['ratio', 'times', 'perKm'])];
+      }
+      return [c1,
+        card('2', q.D + ' km는 ' + q.u + ' km가 몇 번', 'is-b', [wide(departFig(q, false, 'count'))],
+          [q.D + ' ÷ ' + q.u + ' = <b>' + q.n + '</b> → ' + q.u + ' km가 ' + q.n + '번이에요.'], [1], ['hourCount']),
+        card('3', q.D + ' km를 가는 데 걸리는 시간', 'is-d', [wide(departFig(q, true, 'all'))],
+          [q.mU + '분씩 ' + q.n + '번: ' + q.mU + ' × ' + q.n + ' = ' + q.T + '분',
+            q.T + '분 = ' + 60 * Math.floor(q.T / 60) + '분 + ' + q.T % 60 + '분 = <b>' + dur(q.T * 60) + '</b>'], [2])];
+    }
+    if (q.kind === 'back') {
+      var lsb = lendSay(q.mid, q.Tm * 60);
+      return [
+        card('1', q.Th + '시간 앞', 'is-a', [wide(backFig(q, 1)), calcTime(q.a, q.Th * HOUR, '−', ['h', 'mi'])],
+          ['출발은 도착보다 앞이니 <b>빼요</b>. 시간부터: 시 자리에서 ' + q.Th + '를 빼요.', '→ <b>' + clock(q.mid) + '</b>'], [0], ['add']),
+        card('2', q.Tm + '분 더 앞', 'is-d', [wide(backFig(q, 2)), calcTime(q.mid, q.Tm * 60, '−', ['h', 'mi'])],
+          [clock(q.mid) + '에서 ' + q.Tm + '분을 빼요.' + (lsb ? ' ' + lsb : ''), '→ <b>' + clock(q.d) + '</b>'], [1], ['add', 'keepHour', 'noBorrow', 'borrow100'])
       ];
     }
     if (q.kind === 'depart') {

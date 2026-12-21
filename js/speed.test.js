@@ -54,7 +54,7 @@
   }
 
   // ---- 학습지 ------------------------------------------------------------
-  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', depart: '오전 8시 30분', round: '80 km', apart: '4 km 360 m',
+  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', unitmin: '20분', ttime: '1시간 20분', back: '오전 8시 30분', depart: '오전 8시 30분', round: '80 km', apart: '4 km 360 m',
     cday: '오전 10시 1분 54초', chour: '오후 6시 56분 48초', chalf: '오후 7시 58분 45초' };
   S.KINDS.forEach(function (k) { eq(S.answerText(S.worksheet(k)), sheet[k], '학습지 ' + k); });
   eq(S.answerText(S.worksheet('round', 1)), '60 km', '학습지 8-3');
@@ -67,6 +67,21 @@
   var a = S.worksheet('arrive');
   eq(mis(a, { eh: 16 }), 'h24', '8-1 16시');
   eq(mis(a, { eh: 3 }), 'noStart', '8-1 걸린 시간만');
+  var um = S.worksheet('unitmin');
+  eq([um.answer.kr, um.answer.mU].join(), '3,20', '8-2 앞 30 km는 10 km의 3배, 20분');
+  eq(mis(um, { mU: 3 }), 'ratio', '8-2 앞 나눈 수를 분으로');
+  eq(mis(um, { mU: 180 }), 'times', '8-2 앞 60에 곱함');
+  eq(mis(um, { mU: 2 }), 'perKm', '8-2 앞 1 km에 2분');
+  var tt = S.worksheet('ttime');
+  eq([tt.answer.mU, tt.answer.n, tt.answer.Th, tt.answer.Tm].join(), '20,4,1,20', '8-2 앞 20분씩 4번 = 1시간 20분');
+  eq(mis(tt, { Th: 0, Tm: 80 }), 'noHour', '8-2 앞 80분 그대로');
+  var bk = S.worksheet('back');
+  eq([bk.answer.h1, bk.answer.m1, bk.answer.dh, bk.answer.dm].join(), '8,50,8,30', '8-2 앞 9시 50분 → 8시 50분 → 8시 30분');
+  eq(mis(bk, { h1: 10, m1: 50 }), 'add', '8-2 앞 시간을 더함');
+  var bb = S.generate('back', S.mulberry32(7)), tries = 0;
+  while (bb.answer.m1 >= bb.Tm && tries++ < 200) bb = S.generate('back', S.mulberry32(100 + tries));
+  var v = { h1: bb.answer.h1, m1: bb.answer.m1, dh: bb.answer.h1, dm: bb.answer.m1 + 60 - bb.Tm };
+  eq(mis(bb, v), 'keepHour', '8-2 앞 60분을 내리고 시를 그대로');
   var dp = S.worksheet('depart');
   eq([dp.answer.mU, dp.answer.Th, dp.answer.Tm].join(), '20,1,20', '8-2 10 km에 20분, 1시간 20분');
   eq(mis(dp, { dh: 11, dm: 10 }), 'add', '8-2 도착에 더함');

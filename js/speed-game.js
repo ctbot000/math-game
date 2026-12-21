@@ -10,6 +10,9 @@
   var STAGES = [
     { id: 'dist', label: '간 거리', hint: '6-2 20분에 24 km 800 m → 5분에 6 km 200 m, 45분은 5분이 9번 → 55 km 800 m' },
     { id: 'arrive', label: '도착 시각', hint: '8-1 60 ÷ 20 = 3시간 → 오후 1시 + 3시간 = 오후 4시' },
+    { id: 'unitmin', label: '몇 km에 몇 분', hint: '8-2 앞 30 km는 10 km의 3배 → 60분 ÷ 3 = 10 km에 20분' },
+    { id: 'ttime', label: '걸리는 시간', hint: '8-2 앞 10 km에 20분, 40 km는 10 km가 4번 → 80분 = 1시간 20분' },
+    { id: 'back', label: '거꾸로 빼기', hint: '8-2 앞 오전 9시 50분 − 1시간 = 8시 50분, 다시 − 20분 = 오전 8시 30분' },
     { id: 'depart', label: '출발 시각', hint: '8-2 10 km에 20분, 40 km에 80분 = 1시간 20분 → 오전 9시 50분 − 1시간 20분 = 오전 8시 30분' },
     { id: 'round', label: '다녀온 빠르기', hint: '대표 8 갈 때 2시간 + 올 때 1시간 = 3시간에 240 km → 1시간에 80 km' },
     { id: 'apart', label: '반대 방향', hint: '8-4 40분에 2 km 400 m + 1 km 960 m = 4 km 360 m' },
@@ -20,7 +23,7 @@
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { dist: 14, arrive: 10, depart: 16, round: 18, apart: 16, cday: 12, chour: 14, chalf: 16 };
+  var POINTS = { dist: 14, arrive: 10, unitmin: 8, ttime: 12, back: 10, depart: 16, round: 18, apart: 16, cday: 12, chour: 14, chalf: 16 };
 
   var state = {
     mode: 'practice',
