@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="소수 알아보기 — 분수와 소수 바꾸기, 소수 쓰고 읽기, 자리마다 나타내는 수, 수직선 비교, 10배와 1/10, m와 cm 비교">
+<title>소수 알아보기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='3' width='26' height='26' rx='6' fill='%230f766e'/><text x='16' y='21' text-anchor='middle' font-size='13' font-weight='800' font-family='sans-serif' fill='%23fff'>0.1</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/decimal.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-decimal" aria-hidden="true"><svg viewBox="0 0 24 24"><text x="11" y="17" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">0.1</text></svg></span>
+      <div>
+        <h1>소수 알아보기</h1>
+        <p>초등 4학년 · 소수 — 분수와 소수, 쓰고 읽기, 자리의 값, 수직선, 10배와 1/10, 길이 비교</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex"><code>1/10 = 0.1</code>, <code>1/100 = 0.01</code>, <code>1/1000 = 0.001</code> — 분모의 0 개수와 소수점 아래 자리 수가 같아요.</p>
+    <ul>
+      <li><b>분수 ↔ 소수</b> — <code>72/100 = 0.72</code>, <code>7.71 = 771/100</code></li>
+      <li><b>쓰기·읽기</b> — 소수점 앞은 자연수처럼, 아래는 숫자를 하나씩. 0은 「영」 → <code>2.207</code>은 「이 점 이영칠」</li>
+      <li><b>나타내는 수</b> — <code>3.538</code>의 5는 0.5, 뒤의 3은 0.03, 8은 0.008</li>
+      <li><b>설명하는 소수</b> — 문제에 없는 자리에는 0을 써요: 10이 3개, 1이 6개, 0.1이 4개, 0.001이 2개 → <code>36.402</code></li>
+      <li><b>수직선</b> — 수 단추를 고르고 수직선을 눌러 나타내요. 오른쪽에 있을수록 큰 수예요</li>
+      <li><b>10배와 1/10</b> — 10배면 소수점이 오른쪽으로 한 칸, 1/10이면 왼쪽으로 한 칸</li>
+      <li><b>길이 비교</b> — 단위를 같게 해요: <code>1.056 m = 105.6 cm</code></li>
+    </ul>
+    <p class="guide-ex">풀고 나면 그림 풀이가 나와요. 틀리면 틀린 곳의 그림에 빨간 테와 도움말이 붙어요. 한 단계에서 3연속 정답이면 그 단계에 ✓ 완료 표시가 붙어요.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/decimal.js"></script>
+<script src="js/decimal-game.js"></script>
+</body>
+</html>
