@@ -23,7 +23,7 @@
   var state = {
     mode: 'practice',
     stageId: STAGES[0].id,
-    done: {},             // 완료 표시를 단 단계 id → true. 단계는 모두 열려 있다.
+    done: {},             // 완료한 단계 id → 완료한 횟수. 단계는 모두 열려 있다.
     sound: true,
     best: { streak: 0, challenge: 0 },
     phase: 'answer',      // answer | reveal | over
@@ -69,7 +69,7 @@
       }
       // 단계가 중간에 늘어도 표시가 밀리지 않게 이름으로 기억한다
       (raw ? (Array.isArray(saved.done) ? saved.done : []) : doneFromV1(saved)).forEach(function (id) {
-        if (hasStage(id)) state.done[id] = true;
+        if (hasStage(id)) state.done[id] = Math.max(1, (saved.counts && saved.counts[id]) | 0);
       });
       if (!hasStage(state.stageId)) state.stageId = STAGES[0].id;
       if (state.mode !== 'practice' && state.mode !== 'challenge') state.mode = 'practice';
@@ -81,6 +81,7 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({
         mode: state.mode, stageId: state.stageId,
         done: STAGES.map(function (s) { return s.id; }).filter(function (id) { return state.done[id]; }),
+        counts: state.done,
         sound: state.sound, best: state.best
       }));
     } catch (e) { /* 사파리 프라이빗 모드 등 — 저장 못 해도 진행 */ }
@@ -128,7 +129,9 @@
 
   function stageHintText() {
     var st = STAGES[stageIndex(state.stageId)];
-    if (state.done[st.id]) return st.hint + ' · ✓ 완료한 단계';
+    if (state.done[st.id]) {
+      return st.hint + ' · ✓ ' + state.done[st.id] + '번 완료 · 연속 ' + (state.streak % DONE_STREAK) + '/' + DONE_STREAK + ' → 한 번 더';
+    }
     return st.hint + ' · 연속 ' + Math.min(state.streak, DONE_STREAK) + '/' + DONE_STREAK + ' → ✓ 완료';
   }
 
@@ -250,20 +253,21 @@
   function syncStages() {
     Array.prototype.forEach.call(el.levelGroup.children, function (b, i) {
       var st = STAGES[i];
-      var done = !!state.done[st.id];
+      var times = state.done[st.id] || 0;
+      var done = times > 0;
       b.textContent = '';
       if (done) {
         var mark = document.createElement('span');
         mark.className = 'stage-done';
-        mark.textContent = '✓';
+        mark.textContent = times > 1 ? '✓×' + times : '✓';
         mark.setAttribute('aria-hidden', 'true');
         b.appendChild(mark);
       }
       b.appendChild(document.createTextNode(st.label));
       b.classList.toggle('is-done', done);
-      b.setAttribute('aria-label', st.label + (done ? ', 완료' : ''));
+      b.setAttribute('aria-label', st.label + (done ? ', ' + times + '번 완료' : ''));
       b.setAttribute('aria-pressed', String(st.id === state.stageId));
-      b.title = st.hint + (done ? ' · 완료' : ' · ' + DONE_STREAK + '연속 정답이면 완료');
+      b.title = st.hint + (done ? ' · ' + times + '번 완료' : ' · ' + DONE_STREAK + '연속 정답이면 완료');
     });
     el.levelHint.textContent = stageHintText();
   }
@@ -400,9 +404,10 @@
     if (doneStage) {
       var mark = document.createElement('div');
       mark.className = 'unlock';
+      var times = state.done[doneStage.id];
       var next = nextUndone(stageIndex(doneStage.id));
-      mark.textContent = '✅ ' + DONE_STREAK + '연속 정답! 「' + doneStage.label + '」 단계 완료' +
-        (next ? ' — 다음은 「' + next.label + '」' : ' — 모든 단계를 완료했어요 🏆');
+      mark.textContent = '✅ ' + DONE_STREAK + '연속 정답! 「' + doneStage.label + '」 단계 ' + (times > 1 ? times + '번째 ' : '') + '완료' +
+        (times > 1 ? '' : next ? ' — 다음은 「' + next.label + '」' : ' — 모든 단계를 완료했어요 🏆');
       fb.appendChild(mark);
     }
 
@@ -479,9 +484,9 @@
       state.score += gained;
       if (state.streak > state.best.streak) state.best.streak = state.streak;
 
-      // 이 단계에서 DONE_STREAK 연속이면 그 단계에 완료 표시를 단다
-      if (state.streak >= DONE_STREAK && !state.done[state.stageId]) {
-        state.done[state.stageId] = true;
+      // 이 단계에서 DONE_STREAK 연속일 때마다 완료 횟수를 하나 올린다
+      if (state.streak % DONE_STREAK === 0) {
+        state.done[state.stageId] = (state.done[state.stageId] || 0) + 1;
         doneStage = STAGES[stageIndex(state.stageId)];
         syncStages();
       }
