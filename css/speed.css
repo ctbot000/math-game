@@ -263,6 +263,8 @@
 .sp-blk.is-c { fill: #e9d5ff; }
 .sp-blk.is-d { fill: var(--accent-soft); }
 .sp-blk.is-n { fill: var(--surface-2); }
+.sp-blk.is-left { fill: #fecaca; stroke-dasharray: 4 3; }
+.sp-blk.is-gap { fill: none; stroke: none; }
 .sp-in { font-size: 11px; font-weight: 700; fill: #1f2937; }
 .sp-tick { stroke: var(--text); stroke-width: 1.2; }
 .sp-tk { font-size: 11px; font-weight: 600; fill: var(--muted); }

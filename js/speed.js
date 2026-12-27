@@ -29,9 +29,9 @@
   'use strict';
 
   // dist: 간 거리, arrive: 도착 시각, unitmin·ttime·back: 출발 시각의 앞 단계, depart: 출발 시각, round: 다녀온 빠르기,
-  // slots·slotm·walk·sumway: 반대 방향의 앞 단계, apart: 반대 방향,
+  // count·left·both: 똑같이 묶기의 앞 단계, slots·slotm·walk·sumway: 반대 방향의 앞 단계, apart: 반대 방향,
   // cday: 하루에 빨라지는(늦어지는) 시계, chour: 1시간에, chalf: 반나절이 더 지난 시계
-  var KINDS = ['dist', 'arrive', 'unitmin', 'ttime', 'back', 'depart', 'round', 'slots', 'slotm', 'walk', 'sumway', 'apart', 'cday', 'chour', 'chalf'];
+  var KINDS = ['dist', 'arrive', 'unitmin', 'ttime', 'back', 'depart', 'round', 'count', 'left', 'both', 'slots', 'slotm', 'walk', 'sumway', 'apart', 'cday', 'chour', 'chalf'];
 
   var HOUR = 3600, HALF = 43200;
   var VISIT = ['큰아버지 댁', '할머니 댁', '이모 댁', '삼촌 댁', '고모 댁'];
@@ -163,6 +163,28 @@
     return q;
   }
 
+  /** 똑같이 묶기 앞 단계 1(count): 1시간과 t분을 u분씩 — 둘 다 나누어떨어진다. 앞 단계 2(left): 남는 시간도 구해 둘 다 묶이는지 본다 */
+  function makePack(kind, t, u) {
+    var q = { kind: kind, t: t, u: u, k: Math.floor(60 / u), m: Math.floor(t / u), rk: 60 % u, rm: t % u };
+    q.both = !q.rk && !q.rm;
+    q.grp = kind === 'count' ? [['h'], ['k'], ['m']] : [['k', 'rk'], ['m', 'rm'], ['ok']];
+    q.answer = kind === 'count' ? { h: 60, k: q.k, m: q.m } : { k: q.k, rk: q.rk, m: q.m, rm: q.rm, ok: q.both ? 0 : 1 };
+    return q;
+  }
+
+  /** 똑같이 묶기 앞 단계 3: 후보 cs 분마다 둘 다 묶이는지(0 ○, 1 ×) 보고, 그중 가장 긴 것(u)을 고른다 */
+  function makeBoth(t, cs) {
+    var q = makeSlots(t);
+    q.kind = 'both';
+    q.cs = cs;
+    q.answer = {};
+    cs.forEach(function (c, i) { q.answer['c' + i] = fits(t, c) ? 0 : 1; });
+    q.answer.u = q.u;
+    q.grp = cs.map(function (c, i) { return ['c' + i]; }).concat([['u']]);
+    return q;
+  }
+  function fits(t, c) { return 60 % c === 0 && t % c === 0; }
+
   /** 8-4 앞 단계 1: 1시간과 t분을 가장 길게 똑같이 묶는 시간 u분 */
   function makeSlots(t) {
     var u = gcd(t, 60), q = { kind: 'slots', t: t, u: u, k: 60 / u, m: t / u };
@@ -267,6 +289,20 @@
         if ((q.r1 + 2 * q.r2) % 2 === 0) t.push(['avgHour', [(q.r1 + 2 * q.r2) / 2]]);
         if ((q.r1 + q.r2) % 2 === 0) t.push(['avgRaw', [(q.r1 + q.r2) / 2]]);
         if (q.D % q.T === 0) t.push(['oneWayV', [q.D / q.T]]);
+      }
+    } else if (q.kind === 'count') {
+      if (gi === 0) t.push(['hundred', [100]]);
+      else t.push(['swap', [gi === 1 ? q.m : q.k]]);
+    } else if (q.kind === 'left') {
+      if (gi < 2) {
+        var pn = gi ? q.m : q.k, pr = gi ? q.rm : q.rk;
+        t.push(['under', [pn - 1, pr + q.u]]);
+        if (pr) t.push(['over', [pn + 1, q.u - pr]]);
+      }
+    } else if (q.kind === 'both') {
+      if (gi === q.cs.length) {
+        q.cs.forEach(function (c) { if (!fits(q.t, c)) t.push(['notBoth', [c]]); });
+        for (var e = 2; e < q.u; e++) if (q.u % e === 0) t.push(['smallUnit', [e]]);
       }
     } else if (q.kind === 'slots') {
       if (gi === 0) { for (var d = 2; d < q.u; d++) if (q.u % d === 0) t.push(['smallUnit', [d]]); }
@@ -381,6 +417,21 @@
       if (r2 < 15 || 2 * r2 === r1 || (2 * DD) % (goH + b / 2)) return null;
       return makeRound(DD, r1, r2, pick(rng, TRIPS));
     }
+    if (kind === 'count') {
+      var tc = randInt(rng, 2, 11) * 5, uc = pick(rng, [5, 10, 15, 20, 30]);
+      return fits(tc, uc) ? makePack(kind, tc, uc) : null;
+    }
+    if (kind === 'left') {
+      var ql = makePack(kind, randInt(rng, 4, 11) * 5, pick(rng, [10, 12, 15, 20, 25, 30]));
+      // 남김없이 묶이는 문제와 남는 문제를 비슷하게
+      return ql.t <= ql.u || (!ql.both && rng() < 0.6) ? null : ql;
+    }
+    if (kind === 'both') {
+      var tb = pick(rng, [15, 20, 30, 40, 40, 45, 50]), g = gcd(tb, 60), cs = [g];
+      var pool = [4, 5, 6, 8, 10, 12, 15, 20, 25, 30].filter(function (c) { return c <= tb && c !== g; });
+      cs.push(pick(rng, pool.filter(function (c) { return fits(tb, c); })), pick(rng, pool.filter(function (c) { return !fits(tb, c); })));
+      return makeBoth(tb, cs.sort(function (x, y) { return x - y; }));
+    }
     if (kind === 'slots') return makeSlots(pick(rng, [10, 15, 20, 25, 30, 35, 40, 40, 45, 45, 50, 50, 55]));
     if (kind === 'slotm' || kind === 'walk') {
       var tw = pick(rng, kind === 'walk' ? [40, 45, 50] : [10, 15, 20, 30]), kw = 60 / gcd(tw, 60);
@@ -432,6 +483,9 @@
     back: [makeBack(9 * HOUR + 50 * 60, 80, '계곡')],
     depart: [makeDepart(9 * HOUR + 50 * 60, 40, 30, '계곡')],
     round: [makeRound(120, 60, 60, TRIPS[0]), makeRound(90, 45, 45, TRIPS[1])],
+    count: [makePack('count', 40, 20)],
+    left: [makePack('left', 40, 15), makePack('left', 40, 20)],
+    both: [makeBoth(40, [10, 20, 30])],
     slots: [makeSlots(40)],
     slotm: [makeWalk('slotm', 3600, 20, WALKERS[0][0]), makeWalk('slotm', 2940, 20, WALKERS[0][1])],
     walk: [makeWalk('walk', 3600, 40, WALKERS[0][0]), makeWalk('walk', 2940, 40, WALKERS[0][1])],
@@ -473,6 +527,12 @@
       return josa(q.who, '은', '는') + ' 집에서 ' + q.D + ' km 떨어진 ' + josa(q.place, '을', '를') + ' 자동차로 다녀왔습니다. 갈 때는 1시간에 ' +
         q.r1 + ' km의 빠르기로 가고, 집에 올 때는 30분에 ' + q.r2 + ' km의 빠르기로 왔습니다. ' + josa(q.who, '이', '가') + ' ' +
         josa(q.place, '을', '를') + ' 다녀오는 데 1시간에 몇 km를 달린 셈일까요?';
+    }
+    if (q.kind === 'count') return '1시간과 ' + q.t + '분을 각각 ' + q.u + '분씩 묶으려고 합니다. 1시간과 ' + q.t + '분은 각각 몇 묶음일까요?';
+    if (q.kind === 'left') return '1시간과 ' + q.t + '분을 각각 ' + q.u + '분씩 묶으면 몇 묶음이 되고 몇 분이 남을까요? 둘 다 남김없이 묶을 수 있나요?';
+    if (q.kind === 'both') {
+      return '1시간과 ' + q.t + '분을 같은 시간씩 묶으려고 합니다. ' + q.cs.map(function (c) { return c + '분'; }).join(', ') +
+        ' 중에서 둘 다 남김없이 묶을 수 있는 시간에 모두 ○표 하고, 그중 가장 긴 시간을 써 보세요.';
     }
     if (q.kind === 'slots') {
       return '1시간과 ' + q.t + '분을 같은 시간씩 남김없이 묶으려고 합니다. 한 묶음을 가장 길게 하면 몇 분씩 묶어야 할까요? 그때 1시간과 ' + q.t + '분은 각각 몇 묶음일까요?';
@@ -559,6 +619,24 @@
         ['1시간에 ', U('v', 'km'), '를 달린 셈']
       ];
     }
+    if (q.kind === 'count') {
+      return [
+        ['1시간 = ', U('h', '분')],
+        ['1시간은 ' + q.u + '분씩 ', U('k', '묶음')],
+        [q.t + '분은 ' + q.u + '분씩 ', U('m', '묶음')]
+      ];
+    }
+    if (q.kind === 'left') {
+      return [
+        ['1시간: ', U('k', '묶음'), U('rk', '분'), ' 남음'],
+        [q.t + '분: ', U('m', '묶음'), U('rm', '분'), ' 남음'],
+        ['둘 다 남김없이 묶이나요? ', { input: 'ok', label: '둘 다 남김없이 묶이나요?', choices: ['네', '아니요'] }]
+      ];
+    }
+    if (q.kind === 'both') {
+      return q.cs.map(function (c, i) { return [c + '분씩: ', { input: 'c' + i, label: c + '분씩 둘 다 묶이면 ○', choices: ['○', '×'] }]; })
+        .concat([['둘 다 묶이는 가장 긴 시간: ', U('u', '분')]]);
+    }
     if (q.kind === 'slots') {
       return [
         ['한 묶음: ', U('u', '분')],
@@ -609,6 +687,12 @@
     if (q.kind === 'ttime') return dur(q.T * 60);
     if (q.kind === 'depart' || q.kind === 'back') return clock(q.d);
     if (q.kind === 'round') return q.v + ' km';
+    if (q.kind === 'count') return '1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음';
+    if (q.kind === 'left') {
+      return q.both ? '네, 1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음'
+        : '아니요, ' + [q.rk ? '1시간은 ' + q.rk + '분' : '', q.rm ? q.t + '분은 ' + q.rm + '분' : ''].filter(Boolean).join(', ') + '이 남아요';
+    }
+    if (q.kind === 'both') return q.u + '분';
     if (q.kind === 'slots') return q.u + '분씩, 1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음';
     if (q.kind === 'slotm') return q.per + ' m';
     if (q.kind === 'walk') return kmm(q.A);
@@ -624,6 +708,9 @@
     if (q.kind === 'back') return '출발은 도착보다 앞이니 빼요. ' + q.Th + '시간을 먼저 빼고, 그다음 ' + q.Tm + '분을 빼요. 분이 모자라면 1시간을 60분으로 내려요.';
     if (q.kind === 'depart') return '1시간(60분)에 ' + q.r + ' km예요. ' + q.u + ' km씩 묶으면 한 묶음에 몇 분인지 구해요. 출발 시각은 도착 시각에서 거꾸로 빼요.';
     if (q.kind === 'round') return '갈 때와 올 때 걸린 시간을 따로 구해 더해요. 다녀온 거리는 ' + q.D + ' km의 두 배예요.';
+    if (q.kind === 'count') return '1시간을 분으로 바꾼 다음, ' + q.u + '분이 몇 번 들어가는지 세요.';
+    if (q.kind === 'left') return q.u + '분씩 뛰어 세어 넘지 않을 때까지 묶어요. 묶고 남은 시간이 둘 다 0분이면 남김없이 묶인 거예요.';
+    if (q.kind === 'both') return '60과 ' + eul(q.t) + ' 후보마다 나누어 보세요. 둘 다 나누어떨어져야 ○예요.';
     if (q.kind === 'slots') return '60과 ' + eul(q.t) + ' 모두 나누어떨어지게 하는 수를 찾아요. 그중 가장 큰 수가 한 묶음이에요.';
     if (q.kind === 'slotm') return '먼저 km를 m로 바꿔요. 1시간은 ' + q.u + '분이 ' + q.k + '묶음이니 거리도 ' + q.k + '묶음으로 나눠요.';
     if (q.kind === 'walk') return q.u + '분씩 묶으면 1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음이에요. 한 묶음의 거리를 먼저 구해요.';
@@ -654,6 +741,7 @@
    *   back: add (더함), keepHour (내리고 시를 그대로), noBorrow, borrow100
    *   depart: ratio (나눈 수), noHour (분 그대로), hundred (100분 = 1시간), add (도착에 더함), noBorrow, borrow100
    *   round: blocks (30분 묶음 수), perHour (1시간 묶음으로), oneWay (가는 길만), minutes (분 그대로), avgHour·avgRaw (빠르기의 가운데), oneWayV
+   *   count: hundred, swap.  left: under (한 묶음 덜 묶음), over (넘치게 묶음).  both: notBoth (하나는 남음), smallUnit
    *   slots: smallUnit (더 짧은 묶음), swap (두 묶음 수를 바꿈)
    *   slotm·walk: dropKm (km 를 빠뜨림), glue (3 km 60 m = 360 m), whole (1시간 거리), hour, unit, km100 (100 m = 1 km)
    *   sumway: sameWay, noCarry, lostCarry (올린 1 km 를 빠뜨림)
@@ -711,6 +799,9 @@
       case 'hour': return '1시간 동안 걸은 거리예요. ' + q.t + '분 동안은 ' + q.u + '분 묶음 ' + q.m + '개만큼이에요.';
       case 'unit': return q.u + '분 동안 걸은 거리예요. ' + q.t + '분은 ' + q.u + '분이 ' + q.m + '번이니 ' + q.m + '배 해요.';
       case 'smallUnit': return '남김없이 묶이지만 더 길게 묶을 수 있어요. 60과 ' + eul(q.t) + ' 모두 나누는 더 큰 수를 찾아요.';
+      case 'under': return '남은 시간이 ' + q.u + '분과 같거나 더 길어요. 한 묶음 더 묶을 수 있어요.';
+      case 'over': return '너무 많이 묶었어요. ' + (res.step ? q.t + '분' : '60분') + '을 넘지 않을 때까지만 묶고 남은 시간을 써요.';
+      case 'notBoth': return value.u + '분씩 묶으면 ' + leftSay(q.t, value.u) + ' 둘 다 남김없이 묶이는 시간 중에서 골라요.';
       case 'swap': return '두 묶음 수가 바뀌었어요. 1시간(60분)이 ' + q.t + '분보다 길어서 묶음도 더 많아요.';
       case 'dropKm': return 'km도 m로 바꿔 더해요. ' + sp(q.a)[0] + ' km = ' + sp(q.a)[0] * 1000 + ' m예요.';
       case 'glue': return '수를 그대로 이어 쓰면 안 돼요. ' + sp(q.a)[0] * 1000 + ' m + ' + q.a % 1000 + ' m를 더해요.';
@@ -737,6 +828,12 @@
     }
   }
 
+  /** c분씩 묶을 때 남는 시간을 말로 */
+  function leftSay(t, c) {
+    var r = [60 % c ? '1시간은 ' + 60 % c + '분' : '', t % c ? t + '분은 ' + t % c + '분' : ''].filter(Boolean);
+    return r.length ? r.join(', ') + '이 남아요.' : '1시간도 ' + t + '분도 남지 않아요.';
+  }
+
   function n2h(q) { return q.n + '일'; }
 
   function defaultTip(q, step, nm) {
@@ -748,6 +845,10 @@
     if (q.kind === 'depart') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.', clock(q.a) + '에서 ' + eul(dur(q.T * 60)) + ' 빼요.'][step];
     if (q.kind === 'round') return [q.D + ' ÷ ' + eul(q.r1) + ' 다시 계산해 보세요.', '30분에 ' + q.r2 + ' km씩, ' + q.D + ' km는 몇 번인지 세요.',
       '거리는 ' + q.D + ' km의 두 배, 시간은 갈 때와 올 때를 더해요.', 2 * q.D + ' ÷ ' + eul(q.T) + ' 다시 계산해 보세요.'][step];
+    if (q.kind === 'count') return ['1시간은 60분이에요.', '60 ÷ ' + eul(q.u) + ' 계산해요.', q.t + ' ÷ ' + eul(q.u) + ' 계산해요.'][step];
+    if (q.kind === 'left') return ['60분에 ' + q.u + '분이 몇 번 들어가는지 세고, 남은 시간을 구해요.', q.t + '분에 ' + q.u + '분이 몇 번 들어가는지 세고, 남은 시간을 구해요.',
+      leftSay(q.t, q.u) + (q.both ? ' 그러니 둘 다 남김없이 묶여요.' : ' 하나라도 남으면 「아니요」예요.')][step];
+    if (q.kind === 'both') return step < q.cs.length ? q.cs[step] + '분씩 묶으면 ' + leftSay(q.t, q.cs[step]) + ' 둘 다 남지 않아야 ○예요.' : '○표 한 시간 중 가장 긴 것을 써요.';
     if (q.kind === 'slots') return ['60과 ' + eul(q.t) + ' 모두 나누는 가장 큰 수를 찾아요.', '60 ÷ ' + eul(q.u) + ' 계산해요.', q.t + ' ÷ ' + eul(q.u) + ' 계산해요.'][step];
     if (q.kind === 'slotm') return ['1 km = 1000 m예요. ' + sp(q.a)[0] * 1000 + ' m에 ' + q.a % 1000 + ' m를 더해요.', q.a + ' ÷ ' + eul(q.k) + ' 다시 계산해 보세요.'][step];
     if (q.kind === 'walk') return [kmm(q.a) + ' = ' + q.a + ' m를 ' + q.k + '묶음으로 나눠요.', q.per + ' m × ' + eul(q.m) + ' 계산하고 1000 m = 1 km로 바꿔요.'][step];
@@ -927,6 +1028,18 @@
         { a: 0, b: q.m, text: q.t + '분 · ' + (reveal ? kmm(who ? q.B : q.A) : '?'), cls: cls }] });
   }
 
+  /** 60분 또는 t분(total)을 u분씩 묶은 띠. 길이를 견줄 수 있게 짧은 띠는 오른쪽을 비운다. reveal 아니면 첫 묶음만 */
+  function packFig(total, u, reveal) {
+    var n = Math.floor(total / u), r = total % u, cls = total === 60 ? 'is-b' : 'is-a';
+    var blocks = reveal ? times(n, function () { return { w: u, cls: cls, text: u + '분' }; }) : [{ w: u, cls: cls, text: u + '분' }];
+    var rest = total - blocks.length * u;
+    if (rest) blocks.push({ w: rest, cls: reveal ? 'is-left' : '', text: reveal ? r + '분' : '' });
+    var end = blocks.length, name = total === 60 ? '1시간 = 60분' : total + '분';
+    if (total < 60) blocks.push({ w: 60 - total, cls: 'is-gap', text: '' });
+    return bar({ blocks: blocks, aria: name + '을 ' + u + '분씩 묶은 띠',
+      braces: [{ a: 0, b: end, text: name + (reveal ? ' · ' + n + '묶음' + (r ? ', ' + r + '분 남음' : '') : ''), cls: cls, top: true }] });
+  }
+
   /** slots: 60분 띠에서 앞 t분. reveal 이면 u분씩 나눈다 */
   function slotsFig(q, reveal, mode) {
     var blocks = reveal ? times(q.k, function (i) { return { w: 1, cls: i < q.m ? 'is-a' : '', text: q.u + '분' }; })
@@ -1017,7 +1130,8 @@
     if (q.kind === 'ttime' || q.kind === 'depart') return departFig(q, reveal, 'q');
     if (q.kind === 'back') return backFig(q, reveal ? 2 : 0);
     if (q.kind === 'round') return legFig(q, reveal, false) + legFig(q, reveal, true);
-    if (q.kind === 'slots') return slotsFig(q, reveal);
+    if (q.kind === 'count' || q.kind === 'left') return packFig(60, q.u, reveal) + packFig(q.t, q.u, reveal);
+    if (q.kind === 'slots' || q.kind === 'both') return slotsFig(q, reveal);
     if (q.kind === 'slotm' || q.kind === 'walk') return hourFig(q, 0, reveal);
     if (q.kind === 'apart' || q.kind === 'sumway') return apartFig(q, reveal);
     return daysFig(q, reveal, 'q');
@@ -1176,6 +1290,30 @@
             avg !== q.v && avg === Math.floor(avg) ? '두 빠르기(1시간에 ' + q.r1 + ' km, ' + q.r2 * 2 + ' km)의 가운데 ' + avg + ' km가 아니에요 — 갈 때와 올 때 걸린 시간이 달라요.' : ''].filter(Boolean),
           [3])
       ];
+    }
+    if (q.kind === 'count') {
+      return [
+        card('1', '1시간은 몇 분', 'is-n', [], ['1시간 = <b>60분</b>'], [0]),
+        card('2', '1시간은 몇 묶음', 'is-b', [wide(packFig(60, q.u, true))], ['60 ÷ ' + q.u + ' = <b>' + q.k + '묶음</b>'], [1]),
+        card('3', q.t + '분은 몇 묶음', 'is-a', [wide(packFig(q.t, q.u, true))], [q.t + ' ÷ ' + q.u + ' = <b>' + q.m + '묶음</b>'], [2])
+      ];
+    }
+    if (q.kind === 'left') {
+      var packSay = function (total, n, r) {
+        return [q.u + '분씩 ' + n + '묶음이면 ' + q.u + ' × ' + n + ' = ' + q.u * n + '분이에요.', total + ' − ' + q.u * n + ' = ' + r + ' → <b>' + n + '묶음, ' + r + '분</b> 남아요.'];
+      };
+      return [
+        card('1', '1시간(60분)을 ' + q.u + '분씩', 'is-b', [wide(packFig(60, q.u, true))], packSay(60, q.k, q.rk), [0]),
+        card('2', q.t + '분을 ' + q.u + '분씩', 'is-a', [wide(packFig(q.t, q.u, true))], packSay(q.t, q.m, q.rm), [1]),
+        card('3', '둘 다 남김없이 묶이나요', 'is-d', [], [leftSay(q.t, q.u) + ' → <b>' + (q.both ? '네' : '아니요') + '</b>'], [2])
+      ];
+    }
+    if (q.kind === 'both') {
+      return q.cs.map(function (c, i) {
+        return card(String(i + 1), c + '분씩 묶으면', fits(q.t, c) ? 'is-b' : 'is-n', [wide(packFig(60, c, true) + packFig(q.t, c, true))],
+          [leftSay(q.t, c) + ' → <b>' + (fits(q.t, c) ? '○' : '×') + '</b>'], [i]);
+      }).concat([card(String(q.cs.length + 1), '둘 다 묶이는 가장 긴 시간', 'is-d', [],
+        ['○표 한 시간: ' + q.cs.filter(function (c) { return fits(q.t, c); }).map(function (c) { return c + '분'; }).join(', '), '그중 가장 긴 것은 <b>' + q.u + '분</b>이에요.'], [q.cs.length])]);
     }
     if (q.kind === 'slots') {
       return [

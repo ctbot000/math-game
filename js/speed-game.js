@@ -15,6 +15,9 @@
     { id: 'back', label: '거꾸로 빼기', hint: '8-2 앞 오전 9시 50분 − 1시간 = 8시 50분, 다시 − 20분 = 오전 8시 30분' },
     { id: 'depart', label: '출발 시각', hint: '8-2 10 km에 20분, 40 km에 80분 = 1시간 20분 → 오전 9시 50분 − 1시간 20분 = 오전 8시 30분' },
     { id: 'round', label: '다녀온 빠르기', hint: '대표 8 갈 때 2시간 + 올 때 1시간 = 3시간에 240 km → 1시간에 80 km' },
+    { id: 'count', label: '몇 묶음', hint: '8-4 앞 1시간 = 60분을 20분씩 → 3묶음, 40분은 2묶음' },
+    { id: 'left', label: '남는 시간', hint: '8-4 앞 15분씩 묶으면 1시간은 4묶음, 40분은 2묶음이고 10분이 남아요' },
+    { id: 'both', label: '둘 다 묶이는 시간', hint: '8-4 앞 1시간과 40분: 10분 ○, 20분 ○, 30분 × → 가장 긴 것은 20분' },
     { id: 'slots', label: '똑같이 묶기', hint: '8-4 앞 60분과 40분은 20분씩 → 1시간은 3묶음, 40분은 2묶음' },
     { id: 'slotm', label: '한 묶음 거리', hint: '8-4 앞 1시간에 3 km 600 m = 3600 m → 20분에 3600 ÷ 3 = 1200 m' },
     { id: 'walk', label: '걸은 거리', hint: '8-4 앞 20분에 1200 m, 40분은 2묶음 → 2400 m = 2 km 400 m' },
@@ -27,7 +30,7 @@
   ];
 
   // 문제 종류마다 기본 점수. 여기에 연속 보너스가 붙는다.
-  var POINTS = { dist: 14, arrive: 10, unitmin: 8, ttime: 12, back: 10, depart: 16, round: 18, slots: 8, slotm: 10, walk: 12, sumway: 10, apart: 16, cday: 12, chour: 14, chalf: 16 };
+  var POINTS = { dist: 14, arrive: 10, unitmin: 8, ttime: 12, back: 10, depart: 16, round: 18, count: 6, left: 8, both: 8, slots: 8, slotm: 10, walk: 12, sumway: 10, apart: 16, cday: 12, chour: 14, chalf: 16 };
 
   var state = {
     mode: 'practice',

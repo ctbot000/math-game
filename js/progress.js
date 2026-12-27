@@ -33,7 +33,7 @@
     { page: 'unitrel.html', key: 'unitrel-game/v2', stages: 'len time mix' },
     { page: 'lentime.html', key: 'lentime-game/v2', stages: 'tape road clock day walk candle mix' },
     { page: 'flight.html', key: 'flight-game/v2', stages: 'span arrive zone gap gap2 zone2 mix' },
-    { page: 'speed.html', key: 'speed-game/v1', stages: 'dist arrive unitmin ttime back depart round slots slotm walk sumway apart cday chour chalf mix' },
+    { page: 'speed.html', key: 'speed-game/v1', stages: 'dist arrive unitmin ttime back depart round count left both slots slotm walk sumway apart cday chour chalf mix' },
     { page: 'decimal.html', key: 'decimal-game/v1', stages: 'f2d d2f write read place compose line odd rope mix' }
   ];
 

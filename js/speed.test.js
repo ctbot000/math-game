@@ -54,7 +54,7 @@
   }
 
   // ---- 학습지 ------------------------------------------------------------
-  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', unitmin: '20분', ttime: '1시간 20분', back: '오전 8시 30분', depart: '오전 8시 30분', round: '80 km', slots: '20분씩, 1시간은 3묶음, 40분은 2묶음',
+  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', unitmin: '20분', ttime: '1시간 20분', back: '오전 8시 30분', depart: '오전 8시 30분', round: '80 km', count: '1시간은 3묶음, 40분은 2묶음', left: '아니요, 40분은 10분이 남아요', both: '20분', slots: '20분씩, 1시간은 3묶음, 40분은 2묶음',
     slotm: '1200 m', walk: '2 km 400 m', sumway: '4 km 360 m', apart: '4 km 360 m',
     cday: '오전 10시 1분 54초', chour: '오후 6시 56분 48초', chalf: '오후 7시 58분 45초' };
   S.KINDS.forEach(function (k) { eq(S.answerText(S.worksheet(k)), sheet[k], '학습지 ' + k); });
@@ -92,6 +92,18 @@
   eq(mis(r, { v: 90 }), 'avgHour', '대표 8 빠르기의 가운데 90');
   eq(mis(r, { v: 60 }), 'avgRaw', '대표 8 적힌 두 수의 가운데 60');
   eq(mis(r, { backM: 2 }), 'blocks', '대표 8 30분 묶음 수');
+  var cn = S.worksheet('count');
+  eq(mis(cn, { h: 100 }), 'hundred', '묶기 앞 1시간을 100분으로');
+  eq(mis(cn, { k: 2 }), 'swap', '묶기 앞 묶음 수를 바꿈');
+  var lf = S.worksheet('left');
+  eq([lf.answer.k, lf.answer.rk, lf.answer.m, lf.answer.rm, lf.answer.ok].join(), '4,0,2,10,1', '묶기 앞 15분씩');
+  eq(mis(lf, { m: 1, rm: 25 }), 'under', '묶기 앞 한 묶음 덜 묶음');
+  eq(mis(lf, { m: 3, rm: 5 }), 'over', '묶기 앞 넘치게 묶음');
+  eq(S.worksheet('left', 1).answer.ok, 0, '묶기 앞 20분씩은 둘 다 묶임');
+  var bo = S.worksheet('both');
+  eq([bo.answer.c0, bo.answer.c1, bo.answer.c2, bo.answer.u].join(), '0,0,1,20', '묶기 앞 10 ○ 20 ○ 30 ×');
+  eq(mis(bo, { u: 30 }), 'notBoth', '묶기 앞 40분이 남는 30분');
+  eq(mis(bo, { u: 10 }), 'smallUnit', '묶기 앞 더 긴 묶음이 있음');
   var sl = S.worksheet('slots');
   eq(mis(sl, { u: 10 }), 'smallUnit', '8-4 앞 10분씩은 더 짧은 묶음');
   eq(mis(sl, { k: 2 }), 'swap', '8-4 앞 묶음 수를 바꿈');
@@ -162,6 +174,10 @@
     }
     return null;
   });
+
+  var yes = 0;
+  for (var y = 0; y < 400; y++) if (S.generate('left', rng).both) yes++;
+  eq(yes > 120 && yes < 280, true, '남는 시간: 네·아니요 섞임 (' + yes + '/400)');
 
   var fastN = 0, borrow = 0;
   for (var j = 0; j < 400; j++) {

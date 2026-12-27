@@ -35,7 +35,7 @@ assert.deepStrictEqual(read('angles.html', { 'angle-game/v1': { unlocked: 6 }, '
   { total: 8, done: 1, times: 1 }, 'v2 가 먼저');
 assert.deepStrictEqual(read('angles.html', { 'angle-game/v2': { done: ['sum', 'mix', '없음'], counts: { sum: 4, mix: 1 } } }),
   { total: 8, done: 2, times: 5 }, '되풀이 횟수');
-assert.deepStrictEqual(read('speed.html', { 'speed-game/v1': { done: ['dist', 'back'] } }), { total: 16, done: 2, times: 2 });
+assert.deepStrictEqual(read('speed.html', { 'speed-game/v1': { done: ['dist', 'back'] } }), { total: 19, done: 2, times: 2 });
 assert.deepStrictEqual(read('flight.html', { 'flight-game/v1': { unlockedId: 'zone2' } }), { total: 7, done: 3, times: 3 });
 assert.deepStrictEqual(read('angles.html', { 'angle-game/v2': '{깨짐' }), { total: 8, done: 0, times: 0 });
 
