@@ -54,7 +54,8 @@
   }
 
   // ---- 학습지 ------------------------------------------------------------
-  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', unitmin: '20분', ttime: '1시간 20분', back: '오전 8시 30분', depart: '오전 8시 30분', round: '80 km', apart: '4 km 360 m',
+  var sheet = { dist: '55 km 800 m', arrive: '오후 4시', unitmin: '20분', ttime: '1시간 20분', back: '오전 8시 30분', depart: '오전 8시 30분', round: '80 km', slots: '20분씩, 1시간은 3묶음, 40분은 2묶음',
+    slotm: '1200 m', walk: '2 km 400 m', sumway: '4 km 360 m', apart: '4 km 360 m',
     cday: '오전 10시 1분 54초', chour: '오후 6시 56분 48초', chalf: '오후 7시 58분 45초' };
   S.KINDS.forEach(function (k) { eq(S.answerText(S.worksheet(k)), sheet[k], '학습지 ' + k); });
   eq(S.answerText(S.worksheet('round', 1)), '60 km', '학습지 8-3');
@@ -91,6 +92,21 @@
   eq(mis(r, { v: 90 }), 'avgHour', '대표 8 빠르기의 가운데 90');
   eq(mis(r, { v: 60 }), 'avgRaw', '대표 8 적힌 두 수의 가운데 60');
   eq(mis(r, { backM: 2 }), 'blocks', '대표 8 30분 묶음 수');
+  var sl = S.worksheet('slots');
+  eq(mis(sl, { u: 10 }), 'smallUnit', '8-4 앞 10분씩은 더 짧은 묶음');
+  eq(mis(sl, { k: 2 }), 'swap', '8-4 앞 묶음 수를 바꿈');
+  var sm = S.worksheet('slotm');
+  eq(mis(sm, { tm: 600 }), 'dropKm', '8-4 앞 3 km를 빠뜨림');
+  eq(mis(sm, { per: 3600 }), 'whole', '8-4 앞 1시간 거리');
+  eq(S.answerText(S.worksheet('slotm', 1)), '980 m', '8-4 앞 유라 20분');
+  var wk = S.worksheet('walk');
+  eq(mis(wk, { aK: 1, aM: 200 }), 'unit', '8-4 앞 한 묶음만');
+  eq(mis(wk, { aK: 24, aM: 0 }), 'km100', '8-4 앞 100 m = 1 km로');
+  eq(S.answerText(S.worksheet('walk', 1)), '1 km 960 m', '8-4 앞 유라 40분');
+  var sw = S.worksheet('sumway');
+  eq(mis(sw, { sK: 3, sM: 1360 }), 'noCarry', '8-4 앞 1000 m를 안 올림');
+  eq(mis(sw, { sK: 3, sM: 360 }), 'lostCarry', '8-4 앞 올린 1 km를 빠뜨림');
+  eq(mis(sw, { sK: 0, sM: 440 }), 'sameWay', '8-4 앞 뺌');
   var p = S.worksheet('apart');
   eq(mis(p, { sK: 0, sM: 440 }), 'sameWay', '8-4 뺌');
   eq(mis(p, { aK: 1, aM: 200 }), 'unit', '8-4 20분만');
@@ -122,6 +138,10 @@
       off[keys[0]] = q.answer[keys[0]] + 1;
       var ex = S.explain(q, withAns(q, off), q.answer) + S.explain(q, { correct: true }, null);
       if (/NaN|undefined|null/.test(ex + S.questionText(q) + S.figure(q, true) + S.figure(q, false))) return '글에 빈 값 ' + S.questionText(q);
+      // 조사: 정답 칸마다 틀리게 해 도움말까지 모두 본다
+      var said = ex + S.questionText(q) + S.hint(q) + keys.map(function (x) { var o = {}; o[x] = q.answer[x] + 1; return S.explain(q, withAns(q, o), q.answer); }).join('');
+      var jo = said.replace(/<[^>]+>/g, '').match(/(?:[013678]|분|시간)를 |[2459]을 |분로 /);
+      if (jo) return '조사 ' + jo[0];
       if (ex.indexOf('sp-tipin') < 0) return '도움말 없음';
       var bad = checkCalcs(ex);
       if (bad) return bad;

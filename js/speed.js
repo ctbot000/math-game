@@ -28,9 +28,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // dist: 간 거리, arrive: 도착 시각, unitmin·ttime·back: 출발 시각의 앞 단계, depart: 출발 시각, round: 다녀온 빠르기, apart: 반대 방향,
+  // dist: 간 거리, arrive: 도착 시각, unitmin·ttime·back: 출발 시각의 앞 단계, depart: 출발 시각, round: 다녀온 빠르기,
+  // slots·slotm·walk·sumway: 반대 방향의 앞 단계, apart: 반대 방향,
   // cday: 하루에 빨라지는(늦어지는) 시계, chour: 1시간에, chalf: 반나절이 더 지난 시계
-  var KINDS = ['dist', 'arrive', 'unitmin', 'ttime', 'back', 'depart', 'round', 'apart', 'cday', 'chour', 'chalf'];
+  var KINDS = ['dist', 'arrive', 'unitmin', 'ttime', 'back', 'depart', 'round', 'slots', 'slotm', 'walk', 'sumway', 'apart', 'cday', 'chour', 'chalf'];
 
   var HOUR = 3600, HALF = 43200;
   var VISIT = ['큰아버지 댁', '할머니 댁', '이모 댁', '삼촌 댁', '고모 댁'];
@@ -56,12 +57,15 @@
   function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 
-  /** 낱말 뒤 조사: 마지막 글자 받침으로 고른다 */
+  /** 낱말 뒤 조사: 마지막 글자 받침으로 고른다. 숫자는 읽는 소리로 (0 은 십·백의 ㅂ·ㄱ) */
+  var DIGIT_JONG = { 0: 17, 1: 8, 3: 16, 6: 1, 7: 8, 8: 8 };
   function jong(word) {
+    if (/\d$/.test(word)) return DIGIT_JONG[word.slice(-1)] || 0;
     var c = word.charCodeAt(word.length - 1) - 0xAC00;
     return c >= 0 && c < 11172 ? c % 28 : 0;
   }
   function josa(word, withB, noB) { return word + (jong(word) ? withB : noB); }
+  function eul(word) { return josa(String(word), '을', '를'); }
   /** 으로/로 — ㄹ 받침 뒤에는 로 */
   function ro(word) { var j = jong(word); return word + (j && j !== 8 ? '으로' : '로'); }
 
@@ -159,6 +163,31 @@
     return q;
   }
 
+  /** 8-4 앞 단계 1: 1시간과 t분을 가장 길게 똑같이 묶는 시간 u분 */
+  function makeSlots(t) {
+    var u = gcd(t, 60), q = { kind: 'slots', t: t, u: u, k: 60 / u, m: t / u };
+    q.grp = [['u'], ['k'], ['m']];
+    q.answer = { u: u, k: q.k, m: q.m };
+    return q;
+  }
+
+  /** 8-4 앞 단계 2(slotm): 한 묶음 u분에 몇 m, 앞 단계 3(walk): t분 동안 걸은 거리 */
+  function makeWalk(kind, a, t, name) {
+    var u = gcd(t, 60), k = 60 / u, m = t / u, per = a / k;
+    var q = { kind: kind, a: a, t: t, u: u, k: k, m: m, per: per, A: per * m, names: [name] };
+    q.grp = kind === 'slotm' ? [['tm'], ['per']] : [['per'], ['aK', 'aM']];
+    q.answer = kind === 'slotm' ? { tm: a, per: per } : { per: per, aK: sp(q.A)[0], aM: sp(q.A)[1] };
+    return q;
+  }
+
+  /** 8-4 앞 단계 4: 반대 방향으로 A m, B m → 두 사람 사이 */
+  function makeSumway(A, B, names) {
+    var q = { kind: 'sumway', A: A, B: B, S: A + B, ms: A % 1000 + B % 1000, names: names };
+    q.grp = [['ms'], ['sK', 'sM']];
+    q.answer = { ms: q.ms, sK: sp(q.S)[0], sM: sp(q.S)[1] };
+    return q;
+  }
+
   /**
    * 7-2 ~ 7-4: g초씩 빨라지는(fast) 또는 늦어지는 시계. n일 전 t0 에 맞추고 오늘 t1 에 본다.
    *   cday  하루에 g초, t1 = t0          → n × g
@@ -238,6 +267,24 @@
         if ((q.r1 + 2 * q.r2) % 2 === 0) t.push(['avgHour', [(q.r1 + 2 * q.r2) / 2]]);
         if ((q.r1 + q.r2) % 2 === 0) t.push(['avgRaw', [(q.r1 + q.r2) / 2]]);
         if (q.D % q.T === 0) t.push(['oneWayV', [q.D / q.T]]);
+      }
+    } else if (q.kind === 'slots') {
+      if (gi === 0) { for (var d = 2; d < q.u; d++) if (q.u % d === 0) t.push(['smallUnit', [d]]); }
+      else t.push(['swap', [gi === 1 ? q.m : q.k]]);
+    } else if (q.kind === 'slotm') {
+      if (gi === 1) t.push(['whole', [q.a]]);
+      else {
+        t.push(['dropKm', [q.a % 1000]]);
+        if (q.a % 1000 < 100) t.push(['glue', [Number(sp(q.a).join(''))]]);
+      }
+    } else if (q.kind === 'walk') {
+      if (gi === 0) t.push(['whole', [q.a]]);
+      else t.push(['hour', sp(q.a)], ['unit', sp(q.per)], ['km100', [Math.floor(q.A / 100), q.A % 100]]);
+    } else if (q.kind === 'sumway') {
+      if (gi === 0) t.push(['sameWay', [Math.abs(q.A % 1000 - q.B % 1000)]]);
+      else {
+        t.push(['sameWay', sp(Math.abs(q.A - q.B))]);
+        if (q.ms >= 1000) t.push(['noCarry', [sp(q.A)[0] + sp(q.B)[0], q.ms]], ['lostCarry', [sp(q.A)[0] + sp(q.B)[0], q.ms - 1000]]);
       }
     } else if (q.kind === 'apart') {
       if (gi < 2) {
@@ -334,6 +381,19 @@
       if (r2 < 15 || 2 * r2 === r1 || (2 * DD) % (goH + b / 2)) return null;
       return makeRound(DD, r1, r2, pick(rng, TRIPS));
     }
+    if (kind === 'slots') return makeSlots(pick(rng, [10, 15, 20, 25, 30, 35, 40, 40, 45, 45, 50, 50, 55]));
+    if (kind === 'slotm' || kind === 'walk') {
+      var tw = pick(rng, kind === 'walk' ? [40, 45, 50] : [10, 15, 20, 30]), kw = 60 / gcd(tw, 60);
+      var qw = makeWalk(kind, kw * randInt(rng, Math.ceil(200 / kw), Math.floor(560 / kw)) * 10, tw, pick(rng, pick(rng, WALKERS)));
+      return qw.a % 1000 && qw.A % 1000 ? qw : null;
+    }
+    if (kind === 'sumway') {
+      var sA = randInt(rng, 60, 480) * 10, sB = randInt(rng, 60, 480) * 10;
+      if (sA === sB || sA % 1000 === 0 || sB % 1000 === 0 || (sA + sB) % 1000 === 0) return null;
+      // m 자리에서 올리는 문제를 더 자주
+      if (sA % 1000 + sB % 1000 < 1000 && rng() < 0.6) return null;
+      return makeSumway(sA, sB, pick(rng, WALKERS));
+    }
     if (kind === 'apart') {
       var t = pick(rng, [10, 15, 20, 30, 40, 45, 50]), k = 60 / gcd(t, 60);
       var a = k * randInt(rng, Math.ceil(2000 / k / 10), Math.floor(5600 / k / 10)) * 10;
@@ -372,6 +432,10 @@
     back: [makeBack(9 * HOUR + 50 * 60, 80, '계곡')],
     depart: [makeDepart(9 * HOUR + 50 * 60, 40, 30, '계곡')],
     round: [makeRound(120, 60, 60, TRIPS[0]), makeRound(90, 45, 45, TRIPS[1])],
+    slots: [makeSlots(40)],
+    slotm: [makeWalk('slotm', 3600, 20, WALKERS[0][0]), makeWalk('slotm', 2940, 20, WALKERS[0][1])],
+    walk: [makeWalk('walk', 3600, 40, WALKERS[0][0]), makeWalk('walk', 2940, 40, WALKERS[0][1])],
+    sumway: [makeSumway(2400, 1960, WALKERS[0])],
     apart: [makeApart(3600, 2940, 40, WALKERS[0])],
     cday: [makeClock('cday', 38, true, 3, 10 * HOUR, '보라')],
     chour: [makeClock('chour', 4, false, 2, 19 * HOUR, '')],
@@ -409,6 +473,19 @@
       return josa(q.who, '은', '는') + ' 집에서 ' + q.D + ' km 떨어진 ' + josa(q.place, '을', '를') + ' 자동차로 다녀왔습니다. 갈 때는 1시간에 ' +
         q.r1 + ' km의 빠르기로 가고, 집에 올 때는 30분에 ' + q.r2 + ' km의 빠르기로 왔습니다. ' + josa(q.who, '이', '가') + ' ' +
         josa(q.place, '을', '를') + ' 다녀오는 데 1시간에 몇 km를 달린 셈일까요?';
+    }
+    if (q.kind === 'slots') {
+      return '1시간과 ' + q.t + '분을 같은 시간씩 남김없이 묶으려고 합니다. 한 묶음을 가장 길게 하면 몇 분씩 묶어야 할까요? 그때 1시간과 ' + q.t + '분은 각각 몇 묶음일까요?';
+    }
+    if (q.kind === 'slotm') {
+      return josa(q.names[0], '은', '는') + ' 1시간에 ' + kmm(q.a) + '를 걷습니다. 같은 빠르기로 ' + q.u + '분 동안에는 몇 m를 걸을까요?';
+    }
+    if (q.kind === 'walk') {
+      return josa(q.names[0], '은', '는') + ' 1시간에 ' + kmm(q.a) + '를 걷는 빠르기로 ' + q.t + '분 동안 걸었습니다. 걸은 거리는 몇 km 몇 m일까요? (단, 걷는 빠르기는 일정합니다.)';
+    }
+    if (q.kind === 'sumway') {
+      return '두 사람이 같은 지점에서 동시에 출발하여 서로 반대 방향으로 걸었습니다. ' + josa(q.names[0], '은', '는') + ' ' + kmm(q.A) + ', ' +
+        josa(q.names[1], '은', '는') + ' ' + kmm(q.B) + '를 걸었다면 두 사람 사이의 거리는 몇 km 몇 m일까요?';
     }
     if (q.kind === 'apart') {
       return josa(q.names[0], '은', '는') + ' 1시간에 ' + kmm(q.a) + '를 걷는 빠르기로, ' + josa(q.names[1], '은', '는') + ' 1시간에 ' + kmm(q.b) +
@@ -482,6 +559,31 @@
         ['1시간에 ', U('v', 'km'), '를 달린 셈']
       ];
     }
+    if (q.kind === 'slots') {
+      return [
+        ['한 묶음: ', U('u', '분')],
+        ['1시간(60분)은 ', U('k', '묶음')],
+        [q.t + '분은 ', U('m', '묶음')]
+      ];
+    }
+    if (q.kind === 'slotm') {
+      return [
+        [kmm(q.a) + ' = ', U('tm', 'm')],
+        [q.u + '분 동안 걷는 거리: ', U('per', 'm')]
+      ];
+    }
+    if (q.kind === 'walk') {
+      return [
+        [q.u + '분 동안 걷는 거리: ', U('per', 'm')],
+        [q.t + '분 동안 걸은 거리: ', U('aK', 'km'), U('aM', 'm')]
+      ];
+    }
+    if (q.kind === 'sumway') {
+      return [
+        ['m끼리: ' + q.A % 1000 + ' m + ' + q.B % 1000 + ' m = ', U('ms', 'm')],
+        ['두 사람 사이의 거리: ', U('sK', 'km'), U('sM', 'm')]
+      ];
+    }
     if (q.kind === 'apart') {
       return [
         [josa(q.names[0], '이', '가') + ' ' + q.t + '분 동안 걸은 거리: ', U('aK', 'km'), U('aM', 'm')],
@@ -507,7 +609,10 @@
     if (q.kind === 'ttime') return dur(q.T * 60);
     if (q.kind === 'depart' || q.kind === 'back') return clock(q.d);
     if (q.kind === 'round') return q.v + ' km';
-    if (q.kind === 'apart') return kmm(q.S);
+    if (q.kind === 'slots') return q.u + '분씩, 1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음';
+    if (q.kind === 'slotm') return q.per + ' m';
+    if (q.kind === 'walk') return kmm(q.A);
+    if (q.kind === 'apart' || q.kind === 'sumway') return kmm(q.S);
     return clock(q.r);
   }
 
@@ -519,6 +624,10 @@
     if (q.kind === 'back') return '출발은 도착보다 앞이니 빼요. ' + q.Th + '시간을 먼저 빼고, 그다음 ' + q.Tm + '분을 빼요. 분이 모자라면 1시간을 60분으로 내려요.';
     if (q.kind === 'depart') return '1시간(60분)에 ' + q.r + ' km예요. ' + q.u + ' km씩 묶으면 한 묶음에 몇 분인지 구해요. 출발 시각은 도착 시각에서 거꾸로 빼요.';
     if (q.kind === 'round') return '갈 때와 올 때 걸린 시간을 따로 구해 더해요. 다녀온 거리는 ' + q.D + ' km의 두 배예요.';
+    if (q.kind === 'slots') return '60과 ' + eul(q.t) + ' 모두 나누어떨어지게 하는 수를 찾아요. 그중 가장 큰 수가 한 묶음이에요.';
+    if (q.kind === 'slotm') return '먼저 km를 m로 바꿔요. 1시간은 ' + q.u + '분이 ' + q.k + '묶음이니 거리도 ' + q.k + '묶음으로 나눠요.';
+    if (q.kind === 'walk') return q.u + '분씩 묶으면 1시간은 ' + q.k + '묶음, ' + q.t + '분은 ' + q.m + '묶음이에요. 한 묶음의 거리를 먼저 구해요.';
+    if (q.kind === 'sumway') return '반대 방향이니 두 거리를 더해요. m끼리 더해 1000 m가 넘으면 1 km로 올려요.';
     if (q.kind === 'apart') return '1시간(60분)과 ' + q.t + '분을 모두 ' + q.u + '분씩 묶어 세요. 반대 방향이니 두 사람이 걸은 거리를 더해요.';
     if (q.kind === 'chour') return '하루는 24시간이에요. 지난 시간 동안 1시간에 ' + q.g + '초씩 ' + (q.fast ? '빨라져요.' : '늦어져요.');
     if (q.kind === 'chalf') return clock(q.t0) + '에서 ' + clock(q.t1) + '까지는 12시간, 하루의 반이에요. 반나절에는 ' + q.g + '초의 반만큼 달라져요.';
@@ -531,7 +640,7 @@
     var s = String(text == null ? '' : text)
       .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
       .replace(/[\s,]+/g, '')
-      .replace(/(km|m|시간|시|분|초|일|배)$/i, '');
+      .replace(/(km|m|시간|시|분|초|일|배|묶음)$/i, '');
     if (!s) return { error: 'empty' };
     if (!/^\d{1,4}$/.test(s)) return { error: 'format' };
     return { value: Number(s) };
@@ -545,6 +654,9 @@
    *   back: add (더함), keepHour (내리고 시를 그대로), noBorrow, borrow100
    *   depart: ratio (나눈 수), noHour (분 그대로), hundred (100분 = 1시간), add (도착에 더함), noBorrow, borrow100
    *   round: blocks (30분 묶음 수), perHour (1시간 묶음으로), oneWay (가는 길만), minutes (분 그대로), avgHour·avgRaw (빠르기의 가운데), oneWayV
+   *   slots: smallUnit (더 짧은 묶음), swap (두 묶음 수를 바꿈)
+   *   slotm·walk: dropKm (km 를 빠뜨림), glue (3 km 60 m = 360 m), whole (1시간 거리), hour, unit, km100 (100 m = 1 km)
+   *   sumway: sameWay, noCarry, lostCarry (올린 1 km 를 빠뜨림)
    *   apart: hour (1시간 거리), unit (한 묶음만), sameWay (뺌), noCarry, hourSum
    *   시계: days·twelve (지난 시간), noHalf·nextDay, plusOne·perDay·per12·fullDay (달라진 초), sec100, wrongWay, borrow100, h24
    */
@@ -591,13 +703,20 @@
       case 'blocks': return '30분 동안 가는 거리가 ' + q.b + '번 들어가요. 그러니 30분 × ' + q.b + '로 시간을 구해요.';
       case 'perHour': return '올 때는 1시간이 아니라 30분에 ' + q.r2 + ' km예요. 30분 × ' + q.b + '.';
       case 'oneWay': return '갔다가 돌아왔으니 다녀온 거리는 ' + q.D + ' km의 두 배예요.';
-      case 'minutes': return '분으로 쓴 시간이 섞였어요. ' + q.backM + '분 = ' + dur(q.backM * 60) + '로 바꿔 더해요.';
+      case 'minutes': return '분으로 쓴 시간이 섞였어요. ' + q.backM + '분 = ' + ro(dur(q.backM * 60)) + ' 바꿔 더해요.';
       case 'avgHour':
       case 'avgRaw':
         return '두 빠르기의 가운데가 아니에요. 갈 때와 올 때 걸린 시간이 달라요. 다녀온 거리 ' + 2 * q.D + ' km를 걸린 시간 ' + q.T + '시간으로 나눠요.';
       case 'oneWayV': return '편도 거리 ' + q.D + ' km를 나눴어요. 다녀온 거리 ' + 2 * q.D + ' km를 ' + q.T + '시간으로 나눠요.';
       case 'hour': return '1시간 동안 걸은 거리예요. ' + q.t + '분 동안은 ' + q.u + '분 묶음 ' + q.m + '개만큼이에요.';
       case 'unit': return q.u + '분 동안 걸은 거리예요. ' + q.t + '분은 ' + q.u + '분이 ' + q.m + '번이니 ' + q.m + '배 해요.';
+      case 'smallUnit': return '남김없이 묶이지만 더 길게 묶을 수 있어요. 60과 ' + eul(q.t) + ' 모두 나누는 더 큰 수를 찾아요.';
+      case 'swap': return '두 묶음 수가 바뀌었어요. 1시간(60분)이 ' + q.t + '분보다 길어서 묶음도 더 많아요.';
+      case 'dropKm': return 'km도 m로 바꿔 더해요. ' + sp(q.a)[0] + ' km = ' + sp(q.a)[0] * 1000 + ' m예요.';
+      case 'glue': return '수를 그대로 이어 쓰면 안 돼요. ' + sp(q.a)[0] * 1000 + ' m + ' + q.a % 1000 + ' m를 더해요.';
+      case 'whole': return '1시간 동안 걷는 거리예요. ' + q.u + '분은 1시간을 ' + q.k + '묶음으로 나눈 것 중 하나예요.';
+      case 'km100': return '1 km는 100 m가 아니라 1000 m예요. ' + q.A + ' m에서 1000 m씩 묶어요.';
+      case 'lostCarry': return 'm 자리에서 올린 1 km를 km 자리에 더하지 않았어요.';
       case 'sameWay': return '서로 반대 방향으로 걸었으니 두 거리를 빼지 말고 더해요.';
       case 'hourSum': return '1시간 동안 걸은 거리를 더했어요. ' + q.t + '분 동안 걸은 거리를 더해요.';
       case 'days': return n2h(q) + '을 시간으로 바꿔요. 하루는 24시간이에요.';
@@ -612,8 +731,8 @@
       case 'fullDay': return '마지막 12시간은 하루의 반이라 ' + q.g + '초의 반인 ' + q.g / 2 + '초만 달라져요.';
       case 'sec100': return '1분은 60초예요. 100초가 아니에요. ' + q.ds + '초에서 60초씩 묶어요.';
       case 'wrongWay':
-        return q.fast ? '빨라지는 시계는 정확한 시각보다 앞서 있어요. ' + dur(q.ds) + '를 더해요.'
-          : '늦어지는 시계는 정확한 시각보다 뒤처져 있어요. ' + dur(q.ds) + '를 빼요.';
+        return q.fast ? '빨라지는 시계는 정확한 시각보다 앞서 있어요. ' + eul(dur(q.ds)) + ' 더해요.'
+          : '늦어지는 시계는 정확한 시각보다 뒤처져 있어요. ' + eul(dur(q.ds)) + ' 빼요.';
       default: return defaultTip(q, res.step || 0, nm);
     }
   }
@@ -621,23 +740,27 @@
   function n2h(q) { return q.n + '일'; }
 
   function defaultTip(q, step, nm) {
-    if (q.kind === 'dist') return [kmm(q.D) + '를 ' + q.k1 + '묶음으로 똑같이 나눠요.', q.t2 + ' ÷ ' + q.u + '를 계산해요.', kmm(q.per) + ' × ' + q.k2 + '를 다시 계산해 보세요. 1000 m = 1 km.'][step];
-    if (q.kind === 'arrive') return [q.D + ' ÷ ' + q.r + '를 다시 계산해 보세요.', clock(q.s) + '에서 ' + q.hrs + '시간 뒤예요.'][step];
-    if (q.kind === 'unitmin') return [q.r + ' ÷ ' + q.u + '를 계산해요.', '60 ÷ ' + q.kr + '를 계산해요.'][step];
-    if (q.kind === 'ttime') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.D + ' ÷ ' + q.u + '를 계산해요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.'][step];
+    if (q.kind === 'dist') return [kmm(q.D) + '를 ' + q.k1 + '묶음으로 똑같이 나눠요.', q.t2 + ' ÷ ' + eul(q.u) + ' 계산해요.', kmm(q.per) + ' × ' + eul(q.k2) + ' 다시 계산해 보세요. 1000 m = 1 km.'][step];
+    if (q.kind === 'arrive') return [q.D + ' ÷ ' + eul(q.r) + ' 다시 계산해 보세요.', clock(q.s) + '에서 ' + q.hrs + '시간 뒤예요.'][step];
+    if (q.kind === 'unitmin') return [q.r + ' ÷ ' + eul(q.u) + ' 계산해요.', '60 ÷ ' + eul(q.kr) + ' 계산해요.'][step];
+    if (q.kind === 'ttime') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.D + ' ÷ ' + eul(q.u) + ' 계산해요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.'][step];
     if (q.kind === 'back') return [clock(q.a) + '에서 시 자리만 ' + q.Th + ' 빼요.', clock(q.mid) + '에서 ' + q.Tm + '분을 빼요. 모자라면 1시간을 60분으로 내려요.'][step];
-    if (q.kind === 'depart') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.', clock(q.a) + '에서 ' + dur(q.T * 60) + '를 빼요.'][step];
-    if (q.kind === 'round') return [q.D + ' ÷ ' + q.r1 + '를 다시 계산해 보세요.', '30분에 ' + q.r2 + ' km씩, ' + q.D + ' km는 몇 번인지 세요.',
-      '거리는 ' + q.D + ' km의 두 배, 시간은 갈 때와 올 때를 더해요.', 2 * q.D + ' ÷ ' + q.T + '를 다시 계산해 보세요.'][step];
+    if (q.kind === 'depart') return ['60분을 ' + q.kr + '묶음으로 똑같이 나눠요.', q.mU + '분씩 ' + q.n + '번이에요. 60분 = 1시간.', clock(q.a) + '에서 ' + eul(dur(q.T * 60)) + ' 빼요.'][step];
+    if (q.kind === 'round') return [q.D + ' ÷ ' + eul(q.r1) + ' 다시 계산해 보세요.', '30분에 ' + q.r2 + ' km씩, ' + q.D + ' km는 몇 번인지 세요.',
+      '거리는 ' + q.D + ' km의 두 배, 시간은 갈 때와 올 때를 더해요.', 2 * q.D + ' ÷ ' + eul(q.T) + ' 다시 계산해 보세요.'][step];
+    if (q.kind === 'slots') return ['60과 ' + eul(q.t) + ' 모두 나누는 가장 큰 수를 찾아요.', '60 ÷ ' + eul(q.u) + ' 계산해요.', q.t + ' ÷ ' + eul(q.u) + ' 계산해요.'][step];
+    if (q.kind === 'slotm') return ['1 km = 1000 m예요. ' + sp(q.a)[0] * 1000 + ' m에 ' + q.a % 1000 + ' m를 더해요.', q.a + ' ÷ ' + eul(q.k) + ' 다시 계산해 보세요.'][step];
+    if (q.kind === 'walk') return [kmm(q.a) + ' = ' + q.a + ' m를 ' + q.k + '묶음으로 나눠요.', q.per + ' m × ' + eul(q.m) + ' 계산하고 1000 m = 1 km로 바꿔요.'][step];
+    if (q.kind === 'sumway') return ['m끼리 다시 더해 보세요.', 'km는 km끼리, m는 m끼리 더해요. 1000 m = 1 km.'][step];
     if (q.kind === 'apart') return step < 2 ? (step ? kmm(q.b) : kmm(q.a)) + '를 ' + q.k + '묶음으로 나눈 다음 ' + q.m + '묶음만큼이에요.'
       : '두 거리를 더해요. 1000 m = 1 km.';
     var last = q.grp.length - 1;
-    if (step === last) return clock(q.t1) + (q.fast ? '에 ' : '에서 ') + dur(q.ds) + (q.fast ? '를 더해요.' : '를 빼요.') + ' 모자라면 1분 = 60초, 1시간 = 60분을 내려요.';
+    if (step === last) return clock(q.t1) + (q.fast ? '에 ' : '에서 ') + eul(dur(q.ds)) + (q.fast ? ' 더해요.' : ' 빼요.') + ' 모자라면 1분 = 60초, 1시간 = 60분을 내려요.';
     if (step === last - 1) return '60초 = 1분이에요. ' + q.ds + '초에서 60초씩 묶어요.';
     if (step === last - 2) {
-      if (q.kind === 'cday') return q.g + ' × ' + q.n + '를 다시 계산해 보세요.';
-      if (q.kind === 'chour') return q.g + '초 × ' + q.hrs + '를 다시 계산해 보세요.';
-      return q.g + ' × ' + q.n + ' + ' + q.g / 2 + '를 다시 계산해 보세요.';
+      if (q.kind === 'cday') return q.g + ' × ' + eul(q.n) + ' 다시 계산해 보세요.';
+      if (q.kind === 'chour') return q.g + '초 × ' + eul(q.hrs) + ' 다시 계산해 보세요.';
+      return q.g + ' × ' + q.n + ' + ' + eul(q.g / 2) + ' 다시 계산해 보세요.';
     }
     return q.kind === 'chour' ? '하루는 24시간이에요. 24 × ' + q.n + '.' : clock(q.t0) + '에서 오늘 ' + clock(q.t1) + '까지 세어 보세요.';
   }
@@ -804,6 +927,16 @@
         { a: 0, b: q.m, text: q.t + '분 · ' + (reveal ? kmm(who ? q.B : q.A) : '?'), cls: cls }] });
   }
 
+  /** slots: 60분 띠에서 앞 t분. reveal 이면 u분씩 나눈다 */
+  function slotsFig(q, reveal, mode) {
+    var blocks = reveal ? times(q.k, function (i) { return { w: 1, cls: i < q.m ? 'is-a' : '', text: q.u + '분' }; })
+      : [{ w: q.t, cls: 'is-a', text: '' }, { w: 60 - q.t, cls: '', text: '' }];
+    var n = reveal && mode !== 'unit';
+    return bar({ blocks: blocks, aria: '1시간 띠에서 ' + q.t + '분',
+      braces: [{ a: 0, b: blocks.length, text: '1시간 = 60분' + (n ? ' · ' + q.k + '묶음' : ''), cls: 'is-n', top: true },
+        { a: 0, b: reveal ? q.m : 1, text: q.t + '분' + (n ? ' · ' + q.m + '묶음' : ''), cls: 'is-a' }] });
+  }
+
   /** 반대 방향으로 걸은 두 사람 */
   function apartFig(q, reveal) {
     var k = (W - 20) / q.S, xa = L + 10, xo = xa + q.A * k, xb = xo + q.B * k, y = 52, out = [];
@@ -816,8 +949,8 @@
     out.push(lab(xo, y - 30, '출발', 'sp-lab'));
     out.push(lab(xa, y - 12, '← ' + q.names[0], 'sp-lab is-a', 'start'));
     out.push(lab(xb, y - 12, q.names[1] + ' →', 'sp-lab is-b', 'end'));
-    out.push(lab((xa + xo) / 2, y + 20, reveal ? kmm(q.A) : q.t + '분', 'sp-seglab'));
-    out.push(lab((xo + xb) / 2, y + 20, reveal ? kmm(q.B) : q.t + '분', 'sp-seglab'));
+    out.push(lab((xa + xo) / 2, y + 20, reveal || q.kind === 'sumway' ? kmm(q.A) : q.t + '분', 'sp-seglab'));
+    out.push(lab((xo + xb) / 2, y + 20, reveal || q.kind === 'sumway' ? kmm(q.B) : q.t + '분', 'sp-seglab'));
     out.push(brace(xa, xb, y + 34, 1, '두 사람 사이 ' + (reveal ? kmm(q.S) : '?'), 'is-d'));
     return '<svg class="fig sp" viewBox="0 0 ' + (W + 2 * L) + ' ' + (y + 58) + '" style="max-width:420px" role="img" aria-label="반대 방향으로 걸은 두 사람">' +
       out.join('') + '</svg>';
@@ -884,7 +1017,9 @@
     if (q.kind === 'ttime' || q.kind === 'depart') return departFig(q, reveal, 'q');
     if (q.kind === 'back') return backFig(q, reveal ? 2 : 0);
     if (q.kind === 'round') return legFig(q, reveal, false) + legFig(q, reveal, true);
-    if (q.kind === 'apart') return apartFig(q, reveal);
+    if (q.kind === 'slots') return slotsFig(q, reveal);
+    if (q.kind === 'slotm' || q.kind === 'walk') return hourFig(q, 0, reveal);
+    if (q.kind === 'apart' || q.kind === 'sumway') return apartFig(q, reveal);
     return daysFig(q, reveal, 'q');
   }
 
@@ -1008,7 +1143,7 @@
       var lsb = lendSay(q.mid, q.Tm * 60);
       return [
         card('1', q.Th + '시간 앞', 'is-a', [wide(backFig(q, 1)), calcTime(q.a, q.Th * HOUR, '−', ['h', 'mi'])],
-          ['출발은 도착보다 앞이니 <b>빼요</b>. 시간부터: 시 자리에서 ' + q.Th + '를 빼요.', '→ <b>' + clock(q.mid) + '</b>'], [0], ['add']),
+          ['출발은 도착보다 앞이니 <b>빼요</b>. 시간부터: 시 자리에서 ' + eul(q.Th) + ' 빼요.', '→ <b>' + clock(q.mid) + '</b>'], [0], ['add']),
         card('2', q.Tm + '분 더 앞', 'is-d', [wide(backFig(q, 2)), calcTime(q.mid, q.Tm * 60, '−', ['h', 'mi'])],
           [clock(q.mid) + '에서 ' + q.Tm + '분을 빼요.' + (lsb ? ' ' + lsb : ''), '→ <b>' + clock(q.d) + '</b>'], [1], ['add', 'keepHour', 'noBorrow', 'borrow100'])
       ];
@@ -1040,6 +1175,40 @@
           [2 * q.D + ' km를 ' + q.T + '시간 동안 달렸으니 ' + q.T + '묶음으로 똑같이 나눠요: ' + 2 * q.D + ' ÷ ' + q.T + ' = <b>' + q.v + '</b> → 1시간에 ' + q.v + ' km',
             avg !== q.v && avg === Math.floor(avg) ? '두 빠르기(1시간에 ' + q.r1 + ' km, ' + q.r2 * 2 + ' km)의 가운데 ' + avg + ' km가 아니에요 — 갈 때와 올 때 걸린 시간이 달라요.' : ''].filter(Boolean),
           [3])
+      ];
+    }
+    if (q.kind === 'slots') {
+      return [
+        card('1', '한 묶음은 몇 분', 'is-a', [wide(slotsFig(q, true, 'unit'))],
+          ['60 ÷ ' + q.u + ' = ' + q.k + ', ' + q.t + ' ÷ ' + q.u + ' = ' + q.m + ' → 둘 다 남김없이 나누어떨어져요.', '이런 수 중 가장 큰 수는 ' + q.u + '예요 → <b>' + q.u + '분</b>씩'], [0]),
+        card('2', '1시간은 몇 묶음', 'is-n', [wide(slotsFig(q, true))], ['60 ÷ ' + q.u + ' = <b>' + q.k + '묶음</b>'], [1]),
+        card('3', q.t + '분은 몇 묶음', 'is-b', [], ['위 그림에서 색칠한 칸이에요. ' + q.t + ' ÷ ' + q.u + ' = <b>' + q.m + '묶음</b>'], [2])
+      ];
+    }
+    if (q.kind === 'slotm') {
+      return [
+        card('1', 'km를 m로', 'is-n', [wide(bar({ blocks: [{ w: sp(q.a)[0] * 1000, cls: 'is-d', text: sp(q.a)[0] * 1000 + ' m' }, { w: q.a % 1000, cls: 'is-b', text: q.a % 1000 + ' m' }],
+          braces: [{ a: 0, b: 2, text: kmm(q.a) + ' = ' + q.a + ' m', cls: 'is-n', top: true }], aria: 'km를 m로 바꾼 띠' }))],
+          ['1 km = 1000 m → ' + sp(q.a)[0] + ' km = ' + sp(q.a)[0] * 1000 + ' m', sp(q.a)[0] * 1000 + ' + ' + q.a % 1000 + ' = <b>' + q.a + ' m</b>'], [0]),
+        card('2', q.u + '분 동안 걷는 거리', 'is-a', [wide(hourFig(q, 0, true))],
+          ['1시간(60분)은 ' + q.u + '분이 ' + q.k + '묶음이니 거리도 ' + q.k + '묶음으로 나눠요.', q.a + ' ÷ ' + q.k + ' = <b>' + q.per + ' m</b>'], [1])
+      ];
+    }
+    if (q.kind === 'walk') {
+      return [
+        card('1', q.u + '분 동안 걷는 거리', 'is-n', [wide(hourFig({ names: q.names, a: q.a, k: q.k, u: q.u, m: 1, t: q.u, A: q.per }, 0, true))],
+          ['1시간(60분)은 ' + q.u + '분이 ' + q.k + '묶음이에요.', kmm(q.a) + ' = ' + q.a + ' m → ' + q.a + ' ÷ ' + q.k + ' = <b>' + q.per + ' m</b>'], [0]),
+        card('2', q.t + '분 동안 걸은 거리', 'is-a', [wide(hourFig(q, 0, true))],
+          [q.t + '분은 ' + q.u + '분이 ' + q.m + '묶음이에요.', q.per + ' m × ' + q.m + ' = ' + q.A + ' m = <b>' + kmm(q.A) + '</b>'], [1])
+      ];
+    }
+    if (q.kind === 'sumway') {
+      var up = q.ms >= 1000;
+      return [
+        card('1', 'm끼리 더하기', 'is-n', [wide(apartFig(q, false))],
+          ['서로 반대 방향으로 걸었으니 두 거리를 <b>더해요</b>.', q.A % 1000 + ' + ' + q.B % 1000 + ' = <b>' + q.ms + ' m</b>' + (up ? ' = ' + kmm(q.ms) : '')], [0]),
+        card('2', '두 사람 사이의 거리', 'is-d', [calc({ cols: ['k', 'me'], unit: KM, a: kmObj(q.A), b: kmObj(q.B), r: kmObj(q.S), op: '+', carry: up ? { k: 1 } : null })],
+          [up ? '<b>1000 m = 1 km</b>를 km 자리로 올려요.' : 'km는 km끼리, m는 m끼리 더해요.', '→ <b>' + kmm(q.S) + '</b>'], [1])
       ];
     }
     if (q.kind === 'apart') {
@@ -1076,7 +1245,7 @@
       ['60초 = 1분이에요. ' + q.ds + '초에서 60초를 ' + q.answer.dm + '번 묶으면 ' + q.answer.dss + '초가 남아요.', q.ds + '초 = <b>' + dur(q.ds) + '</b>'], [no - 2], ['sec100']));
     var ls2 = q.fast ? '' : lendSay(q.t1, q.ds);
     out.push(card(String(no++), '시계가 가리키는 시각', 'is-d', [calcTime(q.t1, q.ds, q.fast ? '+' : '−', ['h', 'mi', 's']), clockFace(q.r, '시계가 가리키는 시각')],
-      [(q.fast ? '빨라지는 시계는 앞서 가요. ' : '늦어지는 시계는 뒤처져요. ') + '정확한 시각 ' + clock(q.t1) + (q.fast ? '에 ' : '에서 ') + dur(q.ds) + '를 <b>' + sign + '</b>.' +
+      [(q.fast ? '빨라지는 시계는 앞서 가요. ' : '늦어지는 시계는 뒤처져요. ') + '정확한 시각 ' + clock(q.t1) + (q.fast ? '에 ' : '에서 ') + eul(dur(q.ds)) + ' <b>' + sign + '</b>.' +
         (ls2 ? ' ' + ls2 : ''), '→ <b>' + clock(q.r) + '</b>'], [no - 2], ['wrongWay', 'borrow100', 'h24']));
     return out;
   }

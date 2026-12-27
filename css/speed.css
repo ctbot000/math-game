@@ -108,6 +108,7 @@
 .qt.sp-tab .last td { color: var(--accent); font-weight: 700; }
 
 .field .eq-line.is-step input { width: 2.5em; padding: 7px 1px; }
+.field .eq-line.is-step input[aria-label="m"] { width: 3em; }
 .eq-line.is-step { gap: 4px 3px; }
 
 /* 오전·오후, 요일 고르기 */
