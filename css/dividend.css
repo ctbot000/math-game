@@ -1,0 +1,176 @@
+/* 나누어지는 수 구하기 — css/style.css 위에 얹는다 */
+
+.guide-ex { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; word-break: keep-all; }
+
+.hint-text {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: keep-all;
+}
+
+/* ---------- 답 ---------- */
+
+.field-head .label { font-size: 13px; font-weight: 600; word-break: keep-all; }
+
+.eq-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.eq-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.eq-line.is-note { font-size: 14px; font-weight: 600; color: var(--muted); }
+.eq-line.is-note .eq-part { white-space: normal; word-break: keep-all; }
+.eq-line.is-given { color: var(--muted); font-size: 18px; }
+.eq-text { white-space: pre-wrap; text-align: center; }
+.eq-line.is-step { font-size: 16px; justify-content: flex-start; align-self: stretch; }
+.eq-line.is-step .eq-part { white-space: normal; word-break: keep-all; }
+.field .eq-line.is-step input { width: 3.4em; padding: 7px 2px; font-size: 17px; }
+.eq-part { display: inline-block; white-space: nowrap; }
+
+.field .eq-line input {
+  width: 4.2em;
+  padding: 9px 4px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.field .eq-line input.is-good { border-color: var(--good); background: var(--good-soft); }
+.field .eq-line input.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+
+
+/* ---------- 그림 풀이: 풀이 줄마다 한 장 ---------- */
+
+/* 풀이 줄 번호 — 같은 번호의 장이 그 줄을 풀어 준다 */
+.eq-no {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  flex: none;
+}
+
+.dv-steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dv-step {
+  --c: var(--muted);
+  padding: 10px 12px 11px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--c);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.dv-step.is-a { --c: #ea580c; }
+.dv-step.is-b { --c: #16a34a; }
+.dv-step.is-d { --c: var(--accent); }
+.dv-step.is-wrong { border-color: var(--bad); border-left-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
+.dv-step-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; word-break: keep-all; }
+.dv-no {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  flex: none;
+}
+.dv-figs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 22px; margin: 10px 0 6px; }
+.dv-say { margin: 4px 0 0; font-size: 14px; line-height: 1.65; word-break: keep-all; }
+.dv-say b { color: var(--accent); }
+.dv-tipin {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.dv-final { margin: 10px 2px 0; font-size: 15px; }
+.dv-final b { color: var(--accent); }
+
+
+/* ---------- 문제 판 ---------- */
+
+.prompt { font-size: 15px; font-weight: 600; color: var(--text); word-break: keep-all; }
+
+.expr { margin: 10px 0 14px; display: flex; flex-direction: column; align-items: center; }
+.dv-box {
+  margin: 2px 0 4px;
+  padding: 10px 24px;
+  border: 2px solid #0284c7;
+  border-radius: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dv-box p { margin: 4px 0; }
+.dv-sym.is-dot { color: #ef4444; }
+.dv-sym.is-sq { color: #3b82f6; }
+.dv-sym.is-star { color: #f59e0b; }
+.dv-sym.is-heart { color: #a855f7; }
+
+/* ---------- 답 칸 ---------- */
+
+.eq-line.is-step { gap: 6px 8px; font-size: 18px; }
+/* 나눗셈식 한 줄(칸 셋)이 휴대폰에서 꺾이지 않게 */
+.field .eq-line.is-step:has(input ~ input ~ input) input { width: 2.9em; }
+
+/* ---------- 그림: 세로 한 줄이 한 묶음 ---------- */
+
+.dv-array { display: block; max-width: 100%; height: auto; }
+.dv-col { fill: var(--surface); stroke-width: 1.1; }
+.dv-col.is-ten { stroke: #3b82f6; }
+.dv-col.is-one { stroke: #16a34a; }
+.dv-col.is-rest { stroke: #ef4444; }
+.dv-off { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2.5 2; }
+.dv-on.is-ten { fill: #3b82f6; }
+.dv-on.is-one { fill: #16a34a; }
+.dv-on.is-rest { fill: #ef4444; }
+.dv-array text { font-size: 14px; font-weight: 800; text-anchor: middle; }
+.dv-array text.is-ten { fill: #3b82f6; }
+.dv-array text.is-one { fill: #16a34a; }
+.dv-array text.is-rest { fill: #ef4444; }
+
+/* 나눗셈식의 자리 이름 */
+.dv-parts { display: flex; align-items: flex-start; justify-content: center; gap: 8px; font-size: 24px; font-weight: 800; }
+.dv-parts span { display: flex; flex-direction: column; align-items: center; }
+.dv-parts i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.dv-parts .is-rest { color: #ef4444; }
+
+.dv-case { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dv-case p { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.45; text-align: center; word-break: keep-all; }
+.dv-case.is-good b { color: var(--good); }
+.dv-case.is-bad b { color: var(--bad); }
+
+@media (max-width: 420px) {
+  .dv-step { padding: 9px 9px 10px; }
+  .dv-figs { gap: 12px 14px; }
+}

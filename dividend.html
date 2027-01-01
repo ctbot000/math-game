@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="나누어지는 수 구하기 — 나누는 수 × 몫 + 나머지: □ ÷ 5 = 16 … 2, 어떤 수, 가장 큰 나누어지는 수">
+<title>나누어지는 수 구하기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230369a1'/><g fill='%23fff'><rect x='4' y='6' width='5' height='20' rx='2.5'/><rect x='11' y='6' width='5' height='20' rx='2.5'/><rect x='18' y='6' width='5' height='20' rx='2.5'/></g><g fill='%23fde047'><circle cx='27' cy='9' r='2.2'/><circle cx='27' cy='15.5' r='2.2'/></g></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dividend.css">
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="crumb"><a href="./">← 수학 게임</a></nav>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo logo-dividend" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="#fff"><rect x="2.5" y="4" width="4" height="16" rx="2"/><rect x="8" y="4" width="4" height="16" rx="2"/><rect x="13.5" y="4" width="4" height="16" rx="2"/></g><g fill="#fde047"><circle cx="20.7" cy="6" r="1.7"/><circle cx="20.7" cy="11" r="1.7"/></g></svg></span>
+      <div>
+        <h1>나누어지는 수 구하기</h1>
+        <p>초등 3학년 · 나눗셈 — 나누는 수 × 몫 + 나머지로 처음 수 찾기</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-guide" aria-pressed="false">📘 규칙</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </header>
+
+  <!-- 규칙 시트 -->
+  <section class="panel guide" id="guide" hidden>
+    <h2>푸는 법</h2>
+    <p class="guide-ex">나누는 수 × 몫 + 나머지 = 나누어지는 수. 묶은 것을 먼저 곱하고, 남은 낱개를 더해요.</p>
+    <ul>
+      <li><b>□ 구하기</b> — <code>□ ÷ 5 = 16 … 2</code>: 5 × 16 = 80, 80 + 2 = 82</li>
+      <li><b>조심해요</b> — 나머지를 몫에 먼저 더하면 안 돼요. 2는 2묶음이 아니라 낱개 2개예요</li>
+      <li><b>같은 모양은 같은 수</b> — 구할 수 있는 식부터 풀고, 그 수를 다른 식에 넣어요</li>
+      <li><b>가장 큰 ㉠</b> — <code>㉠ ÷ 6 = 24 … ♥</code>: 가장 큰 ♥는 5 → 6 × 24 + 5 = 149</li>
+    </ul>
+    <p class="guide-ex">풀고 나면 그림 풀이가 나와요. 틀리면 틀린 곳의 그림에 빨간 테와 도움말이 붙어요. 한 단계에서 3연속 정답이면 그 단계에 ✓ 완료 표시가 붙어요.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section class="panel">
+    <div class="control-row">
+      <span class="control-label">모드</span>
+      <div class="segmented" id="mode-group" role="group" aria-label="모드">
+        <button type="button" data-mode="practice" aria-pressed="true">연습</button>
+        <button type="button" data-mode="challenge" aria-pressed="false">도전 90초</button>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단계</span>
+      <div class="segmented" id="level-group" role="group" aria-label="단계"></div>
+    </div>
+    <p class="level-hint" id="level-hint"></p>
+  </section>
+
+  <!-- 통계 -->
+  <dl class="stats">
+    <div class="stat"><dt>점수</dt><dd id="stat-score">0</dd></div>
+    <div class="stat"><dt>연속</dt><dd id="stat-streak">0</dd></div>
+    <div class="stat"><dt>정확도</dt><dd id="stat-accuracy">—</dd></div>
+    <div class="stat" id="stat-right-tile"><dt id="stat-right-label">최고 연속</dt><dd id="stat-right">0</dd></div>
+  </dl>
+
+  <!-- 문제 -->
+  <main class="card" id="card">
+    <p class="prompt" id="prompt"></p>
+    <div class="expr" id="expr" hidden></div>
+    <p class="hint-text" id="hint-text" hidden></p>
+
+    <form id="answer-form" autocomplete="off">
+      <div class="field" id="field-lines">
+        <div class="eq-lines" id="eq-lines"></div>
+        <p class="field-msg" id="msg-lines"></p>
+      </div>
+
+      <div class="feedback" id="feedback" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="btn-submit">확인</button>
+        <button type="button" class="btn btn-ghost" id="btn-hint" aria-pressed="false">힌트</button>
+        <button type="button" class="btn btn-ghost" id="btn-skip">모르겠어요</button>
+      </div>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h2 id="result-title">시간 종료!</h2>
+      <div class="big" id="result-score">0</div>
+      <p id="result-detail"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btn-restart">다시 도전</button>
+      </div>
+    </div>
+  </main>
+
+  <p class="foot"><kbd>Enter</kbd> 다음 빈칸·확인·다음 문제 · 칸 사이는 <kbd>Tab</kbd></p>
+</div>
+
+<script src="js/dividend.js"></script>
+<script src="js/dividend-game.js"></script>
+</body>
+</html>

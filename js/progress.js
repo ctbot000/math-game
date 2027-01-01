@@ -35,7 +35,8 @@
     { page: 'flight.html', key: 'flight-game/v2', stages: 'span arrive zone gap gap2 zone2 mix' },
     { page: 'speed.html', key: 'speed-game/v1', stages: 'dist arrive unitmin ttime back depart round count left both slots slotm walk sumway apart cday chour chalf mix' },
     { page: 'decimal.html', key: 'decimal-game/v1', stages: 'f2d d2f write read place compose line odd rope mix' },
-    { page: 'remain.html', key: 'remain-game/v1', stages: 'left rem max div min mix' }
+    { page: 'remain.html', key: 'remain-game/v1', stages: 'left rem max div min mix' },
+    { page: 'dividend.html', key: 'dividend-game/v1', stages: 'pic loose box word chain share big mix' }
   ];
 
   // flight-game/v1 은 저장하던 때의 단계 순서가 지금과 다르다 (flight-game.js 의 doneFromV1 참고)
