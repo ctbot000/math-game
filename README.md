@@ -52,6 +52,13 @@ python3 -m http.server 8123
 각도·쌓기나무·시간 쪽은 Node 로도 돈다: `node js/angle.test.js`, `node js/stack.test.js`,
 `node js/duration.test.js`
 
+모든 게임을 한꺼번에 보는 테스트가 둘 있다. 둘 다 Node 로만 돈다.
+
+- `node js/progress.test.js` — 게임 목록의 완료 기록이 게임마다의 단계와 맞는지
+- `node js/josa.test.js` — 숫자(와 그 단위) 뒤의 조사가 맞는지. 모든 게임을 단계마다 풀어 보며 문제·힌트·풀이·도움말을
+  읽고, `10예요`·`6를`·`60초이에요`처럼 틀린 곳이 있으면 게임과 단계, 그 문장을 보여 주고 실패한다.
+  홈에 올린 새 게임은 저절로 들어간다
+
 ## 한국어 숫자 읽기
 
 숫자를 한국어로 읽는 연습 게임. 조(兆) 단위까지 다룬다.
@@ -1306,6 +1313,7 @@ css/angles.css            각도 게임의 그림·각도기
 js/korean-number.js       숫자 변환기 (의존성 없음, 브라우저·Node 양쪽에서 로드 가능)
 js/progress.js            게임 목록의 완료 기록
 js/progress.test.js       완료 기록 테스트 (Node 전용)
+js/josa.test.js           모든 게임의 숫자 뒤 조사 테스트 (Node 전용)
 js/korean-number.test.js  숫자 변환기 테스트
 js/game.js                숫자 읽기 진행·채점·기록
 js/angle.js               각도 문제 만들기·그림 배치·채점 (DOM 없음, 브라우저·Node 양쪽)
