@@ -254,7 +254,7 @@
       case 'keepNum': return eul(q.b.w) + ' ' + ((q.b.w - 1) ? (q.b.w - 1) + ' ' : '') + d + '/' + ro(d) + ' 바꾸고 빼요. 분자는 ' + d + ' − ' + q.a.n + '.';
       case 'borrowTen': return '빌려 온 1은 10이 아니라 ' + d + '/' + ieyo(d) + '.';
       case 'calc': return '방법은 맞아요. 뺄셈을 다시 살펴보세요.';
-      default: return '□ = ' + fmt(q.b, d) + ' − ' + fmt(q.a, d) + '를 계산해요.';
+      default: return '□ = ' + fmt(q.b, d) + ' − ' + fmt(q.a, d) + (hard(q.a.n || q.a.w) ? '을' : '를') + ' 계산해요.';
     }
   }
 

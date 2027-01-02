@@ -52,8 +52,10 @@
   function randInt(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
   function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
 
-  /** 낱말 뒤 조사: 마지막 글자 받침으로 고른다 */
+  /** 낱말 뒤 조사: 마지막 글자 받침으로 고른다. 숫자는 읽는 소리로 (0 은 십·백의 ㅂ·ㄱ) */
+  var DIGIT_JONG = { 0: 17, 1: 8, 3: 16, 6: 1, 7: 8, 8: 8 };
   function jong(word) {
+    if (/\d$/.test(word)) return DIGIT_JONG[word.slice(-1)] || 0;
     var c = word.charCodeAt(word.length - 1) - 0xAC00;
     return c >= 0 && c < 11172 ? c % 28 : 0;
   }
@@ -365,10 +367,10 @@
       case 'target': return q.T + ' cm는 남은 길이예요. 줄어든 길이 ' + q.burn + ' mm를 나눠요.';
       case 'times': return '줄어든 길이를 ' + q.p + ' mm로 나눠야 몇 번 줄었는지 알아요.';
       case 'secs': return '초로 구했어요. ' + q.secs + '초 = ' + q.tm + '분이에요. 60초 = 1분.';
-      case 'countOnly': return '줄어든 횟수예요. 한 번에 ' + q.t + '초씩이니 ' + q.t + '초 × ' + q.n + '로 구해요.';
+      case 'countOnly': return '줄어든 횟수예요. 한 번에 ' + q.t + '초씩이니 ' + q.t + '초 × ' + q.n + (jong(String(q.n)) % 8 ? '으로' : '로') + ' 구해요.';
       case 'noCarry': return '분끼리 더해 60분이 넘으면 1시간으로 올려요.';
       default:
-        if (q.kind === 'walk') return ['1시간 = 60분이에요.', q.r + ' m × ' + q.min + '을 다시 계산해 보세요.', '1000 m = 1 km예요.'][res.step || 0];
+        if (q.kind === 'walk') return ['1시간 = 60분이에요.', q.r + ' m × ' + josa(String(q.min), '을', '를') + ' 다시 계산해 보세요.', '1000 m = 1 km예요.'][res.step || 0];
         return ['1 cm = 10 mm예요.', q.burn + ' mm ÷ ' + q.p + ' mm를 다시 계산해 보세요.', q.t + '초씩 ' + q.n + '번 — 60초 = 1분.',
           ampm(q.start) + '에 ' + q.tm + '분을 더해요.'][res.step || 0];
     }
@@ -440,7 +442,7 @@
     }
     var p = q.set - 12 * 60;
     return [
-      ['해가 진 시각 ' + ampm(q.set) + '은 ', { input: 'pm', unit: '시' }, ' ' + (p % 60) + '분'],
+      ['해가 진 시각 ' + josa(ampm(q.set), '은', '는') + ' ', { input: 'pm', unit: '시' }, ' ' + (p % 60) + '분'],
       ['낮의 길이: ', { input: 'h', unit: '시간' }, ' ', { input: 'm', unit: '분' }]
     ];
   }
@@ -543,8 +545,8 @@
       case 'addAll': return '지금 거리를 ' + kmm(q.d) + '에서 빼요.';
       case 'hourNext': return '짧은바늘이 두 수 사이에 있으면 지나온 작은 수를 읽어요.';
       case 'swap': return '짧은바늘이 시, 긴바늘이 분이에요.';
-      case 'noPm': return ampm(q.set) + '는 낮 12시가 지난 뒤예요. 12를 더해 ' + Math.floor(q.set / 60) + '시로 바꿔서 빼요.';
-      case 'noPmAbs': return ampm(q.set) + '는 ' + Math.floor(q.set / 60) + '시예요. 12를 더해서 빼요.';
+      case 'noPm': return josa(ampm(q.set), '은', '는') + ' 낮 12시가 지난 뒤예요. 12를 더해 ' + Math.floor(q.set / 60) + '시로 바꿔서 빼요.';
+      case 'noPmAbs': return josa(ampm(q.set), '은', '는') + ' ' + Math.floor(q.set / 60) + '시예요. 12를 더해서 빼요.';
       case 'noBorrow':
         if (q.kind === 'tape') return 'mm끼리 뺄 수 없으면 1 cm를 10 mm로 내려요. 거꾸로 빼면 안 돼요.';
         return '분(초)끼리 뺄 수 없으면 1시간을 60분(1분을 60초)으로 내려요. 거꾸로 빼면 안 돼요.';

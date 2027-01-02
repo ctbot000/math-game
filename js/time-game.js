@@ -195,21 +195,24 @@
   /** 1시간 = 60분 / 1분 = 60초 중 이 문제에 필요한 것 */
   function unitFact(q) {
     var has = function (u) { return (q.given ? [q.given] : q.items).some(function (x) { return x[u] !== undefined; }); };
-    if (q.kind === 'split') return d.m !== undefined ? '1시간 = 60분' : '1분 = 60초';
+    if (q.kind === 'split') return q.given.m !== undefined ? '1시간 = 60분' : '1분 = 60초';
     var facts = [];
     if (has('h') || (q.units && q.units.indexOf('h') >= 0)) facts.push('1시간 = 60분');
     if (has('s')) facts.push('1분 = 60초');
     return facts.join(', ');
   }
 
+  /** 1시간 55분이에요 / 60초예요 */
+  function ieyo(text) { return text + (D.hasBatchim(text) ? '이에요' : '예요'); }
+
   function hintFor(q) {
     if (q.kind === 'split') {
       var u = D.UNIT_NAME[q.given.m !== undefined ? 'm' : 's'];
-      return unitFact(q) + '이에요. ' + D.format(q.given) + '에서 60' + u + '씩 몇 번 묶을 수 있는지 세어 보세요. ' +
-        '100' + u + '이 아니에요!';
+      return ieyo(unitFact(q)) + '. ' + D.format(q.given) + '에서 60' + u + '씩 몇 번 묶을 수 있는지 세어 보세요. ' +
+        D.josa('100' + u, '이가') + ' 아니에요!';
     }
     if (q.kind === 'join') {
-      return unitFact(q) + '이에요. 큰 단위에 60을 곱해서 ' + D.UNIT_NAME[q.units[0]] + '로 바꾼 뒤 더해요.';
+      return ieyo(unitFact(q)) + '. 큰 단위에 60을 곱해서 ' + (q.units[0] === 's' ? '초로' : '분으로') + ' 바꾼 뒤 더해요.';
     }
     var withH = q.items.filter(function (x) { return x.h; })[0];
     var conv = withH ? ' ' + D.format(withH) + '부터 「□분 □초」로 바꿔 보세요.' : '';
@@ -244,8 +247,8 @@
         var up = D.ORDER[D.ORDER.indexOf(low) - 1];
         return {
           head: '60이 넘으면 큰 단위로 올려요.',
-          body: (value[low] || 0) + D.UNIT_NAME[low] + ' = ' + D.format(D.split((value[low] || 0) * (low === 's' ? 1 : 60), [up, low])) +
-            '이에요. 크기는 맞았어요.'
+          body: (value[low] || 0) + D.UNIT_NAME[low] + ' = ' + ieyo(D.format(D.split((value[low] || 0) * (low === 's' ? 1 : 60), [up, low]))) +
+            '. 크기는 맞았어요.'
         };
       }
       case 'borrow100':
@@ -273,7 +276,7 @@
           body: D.josa(q.acts[q.answer.pick].name, '을를') + ' ' + D.format(q.items[q.answer.pick]) + ' 동안 했어요. ' + compareLine(q)
         };
       default:
-        if (q.kind === 'split' || q.kind === 'join') return { head: unitFact(q) + '이에요.', body: D.convertLine(q.given, q.units) };
+        if (q.kind === 'split' || q.kind === 'join') return { head: ieyo(unitFact(q)) + '.', body: D.convertLine(q.given, q.units) };
         if (q.kind === 'compare') return { head: '단위를 맞춰서 비교해요.', body: compareLine(q) };
         if (q.kind === 'story' && !res.pickOk) {
           return { head: '어느 쪽이 더 ' + askWord(q) + '인지도 다시 보세요.', body: compareLine(q) };

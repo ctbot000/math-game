@@ -175,7 +175,7 @@
 
   function hintFor(q) {
     if (q.kind === 'symbol') {
-      return '약속대로 ◆를 ' + q.rule + '로 바꿔 써요. 먼저 왼쪽 ' + q.a + '◆' + q.b + '를 계산하고, ' +
+      return '약속대로 ◆를 ' + q.rule + '로 바꿔 써요. 먼저 왼쪽 ' + q.a + '◆' + S.J(q.b, '을를') + ' 계산하고, ' +
         '오른쪽 식도 같은 값이 되도록 거꾸로 계산해 □를 구해요.';
     }
     var base = '먼저 잘못 계산한 식을 □로 써요. 예: □' + S.opsText(q.wrong) + ' = ' + q.R + '. ' +

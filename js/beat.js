@@ -62,6 +62,7 @@
   /** 읽을 때 마지막 수 — 분수는 분자를 마지막에 읽는다 */
   function last(u) { return u % D || Math.floor(u / D); }
   function eulU(u) { return hard(last(u)) ? '을' : '를'; }
+  function ieyoU(u) { return fmt(u) + (hard(last(u)) ? '이에요' : '예요'); }
 
   /** 16분의 u → 「2」, 「1 8/16」, 「12/16」 */
   function fmt(u) {
@@ -250,7 +251,7 @@
     switch (res.mistake) {
       case 'improper':
         return '값은 맞아요. ' + value.n + '/' + value.den + (hard(value.n) ? '은 ' : '는 ') +
-          (value.n === value.den ? '1' : fmt(value.n * D / value.den)) + '이에요 — 자연수로 올려 ' + fmt(q.u) +
+          ieyoU(value.n * D / value.den) + ' — 자연수로 올려 ' + fmt(q.u) +
           (hard(last(q.u)) ? '이라고' : '라고') + ' 써요.';
       case 'denom': return '분모가 같은 분수를 더할 때는 분모는 16 그대로 두고 분자끼리만 더해요.';
       case 'noDot': return '점이 붙으면 박자가 반만큼 늘어나요. 점 4분음표는 1 8/16박, 점 8분음표는 12/16박이에요.';

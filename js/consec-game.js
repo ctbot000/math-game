@@ -178,10 +178,10 @@
     }
     if (q.terms) {
       return '처음 수와 끝 수, 둘째 수와 끝에서 둘째 수, … 처럼 앞뒤로 짝을 지으면 짝의 합이 모두 ' + q.a + ' + ' + q.b +
-        '로 같아요. 수가 몇 개인지 하나씩 세어 보고, 하나가 남으면 그 가운데 수를 더해요.';
+        ('036'.indexOf(String(q.b).slice(-1)) >= 0 ? '으로' : '로') + ' 같아요. 수가 몇 개인지 하나씩 세어 보고, 하나가 남으면 그 가운데 수를 더해요.';
     }
     var s = q.step;
-    return '가운데 수를 □라고 하면 세 수는 □ − ' + s + ', □, □ + ' + s + '. 빼고 더한 ' + s + '이 서로 없어지니 합은 □ + □ + □예요. ' +
+    return '가운데 수를 □라고 하면 세 수는 □ − ' + s + ', □, □ + ' + s + '. 빼고 더한 ' + J(s, '이가') + ' 서로 없어지니 합은 □ + □ + □예요. ' +
       '□를 구한 다음 ' + S.ASK_WORD[q.ask] + '를 찾아요.';
   }
 
@@ -201,7 +201,7 @@
       case 'allNumbers':
         return { head: rangeOnly(q) + '만 더해요. ' + q.a + ', ' + (q.a + 2) + ', ' + (q.a + 4) + ', …처럼 2씩 커지는 수예요.', body: body };
       case 'missedEnd':
-        return { head: q.a + '과 ' + q.b + '도 넣어서 세어요. 「부터」와 「까지」는 끝 수를 포함해요.', body: body };
+        return { head: J(q.a, '과와') + ' ' + q.b + '도 넣어서 세어요. 「부터」와 「까지」는 끝 수를 포함해요.', body: body };
       case 'forgotMiddle':
         return { head: '짝 없이 남는 가운데 ' + J(q.middle, '을를') + ' 더해야 해요.', body: body };
       case 'doubleCount':
